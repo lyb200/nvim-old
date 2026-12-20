@@ -3,11 +3,7 @@ if not cmp_status_ok then
   return
 end
 
-local cmp_dap_status_ok, cmp_dap = pcall(require, "cmp_dap")
-if not cmp_dap_status_ok then
-  return
-end
-
+-- cmp-dap 已移除，不再需要 dap 缓冲区判断
 local snip_status_ok, luasnip = pcall(require, "luasnip")
 if not snip_status_ok then
   return
@@ -32,12 +28,14 @@ cmp.setup {
   },
 
   enabled = function()
-    return vim.api.nvim_buf_get_option(0, "buftype") ~= "prompt" or cmp_dap.is_dap_buffer()
+    return vim.api.nvim_buf_get_option(0, "buftype") ~= "prompt"
   end,
 
   mapping = cmp.mapping.preset.insert {
-    ["<C-k>"] = cmp.mapping.select_prev_item(),
-    ["<C-j>"] = cmp.mapping.select_next_item(),
+    -- <C-k>/<C-j> 让位给光标上下移动（keymaps.lua:98-99）。
+    -- 选候选改用 <Tab>/<S-Tab>，和 D:\neovim 新版保持一致。
+    -- ["<C-k>"] = cmp.mapping.select_prev_item(),
+    -- ["<C-j>"] = cmp.mapping.select_next_item(),
     ["<C-b>"] = cmp.mapping(cmp.mapping.scroll_docs(-1), { "i", "c" }),
     ["<C-f>"] = cmp.mapping(cmp.mapping.scroll_docs(1), { "i", "c" }),
     -- ["<C-Space>"] = cmp.mapping(cmp.mapping.complete(), { "i", "c" }),
@@ -50,15 +48,13 @@ cmp.setup {
     -- Accept currently selected item. If none selected, `select` first item.
     -- Set `select` to `false` to only confirm explicitly selected items.
     ["<CR>"] = cmp.mapping.confirm { select = true },
+    -- snippet 展开/跳格优先于补全菜单：否则输入 6x6table 之类触发词后
+    -- cmp 弹窗会吃掉 Tab，表格永远展不开
     ["<Tab>"] = cmp.mapping(function(fallback)
-      if cmp.visible() then
-        cmp.select_next_item()
-      elseif luasnip.expandable() then
-        luasnip.expand()
-      elseif luasnip.expand_or_jumpable() then
+      if luasnip.expand_or_jumpable() then
         luasnip.expand_or_jump()
-      elseif check_backspace() then
-        fallback()
+      elseif cmp.visible() then
+        cmp.select_next_item()
       else
         fallback()
       end
@@ -85,12 +81,6 @@ cmp.setup {
       -- Kind icons
       vim_item.kind = string.format("%s", kind_icons[vim_item.kind])
 
-      if entry.source.name == "cmp_tabnine" then
-        -- if entry.completion_item.data ~= nil and entry.completion_item.data.detail ~= nil then
-        -- menu = entry.completion_item.data.detail .. " " .. menu
-        -- end
-        vim_item.kind = icons.misc.Robot
-      end
       -- vim_item.kind = string.format('%s %s', kind_icons[vim_item.kind], vim_item.kind) -- This concatonates the icons with the name of the item kind
       -- NOTE: order matters
       vim_item.menu = ({
@@ -107,7 +97,6 @@ cmp.setup {
         buffer = "",
         path = "",
         emoji = "",
-        dap = "",
       })[entry.source.name]
       return vim_item
     end,
@@ -117,10 +106,8 @@ cmp.setup {
     { name = "nvim_lua" },
     { name = "luasnip" },
     { name = "buffer" },
-    { name = "cmp_tabnine" },
     { name = "path" },
     { name = "emoji" },
-    { name = "dap" },
   },
   confirm_opts = {
     behavior = cmp.ConfirmBehavior.Replace,
@@ -139,7 +126,7 @@ cmp.setup {
     },
   },
   experimental = {
-    ghost_text = true,
+    ghost_text = false,
     -- native_menu = false,
   },
 }

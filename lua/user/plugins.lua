@@ -56,6 +56,16 @@ return packer.startup(function(use)
   use {
     "kyazdani42/nvim-tree.lua",
     -- commit = "f183c7f31197ae499c3420341fb8b275636a49b8",
+    cmd = {
+      "NvimTreeToggle",
+      "NvimTreeOpen",
+      "NvimTreeClose",
+      "NvimTreeFocus",
+      "NvimTreeRefresh",
+    },
+    config = function()
+      require "user.nvim-tree"
+    end,
   }
   use {'akinsho/bufferline.nvim', tag = "v2.*", requires = 'kyazdani42/nvim-web-devicons'}
   -- use "akinsho/bufferline.nvim"
@@ -90,7 +100,6 @@ return packer.startup(function(use)
     },
   }
   use "ahmedkhalf/project.nvim"
-  use "lewis6991/impatient.nvim"
   use "lukas-reineke/indent-blankline.nvim"
   use "goolord/alpha-nvim"
   use "antoinemadec/FixCursorHold.nvim" -- This is needed to fix lsp doc highlight
@@ -117,19 +126,12 @@ return packer.startup(function(use)
   use "tversteeg/registers.nvim"
   -- use "metakirby5/codi.vim"
   use { "nyngwang/NeoZoom.lua", branch = "neo-zoom-original" }
-  -- 状态栏组件，用于显示光所处的位置
-  use { "christianchiarulli/nvim-gps", branch = "text_hl" }
-  -- 运行片段代码
-  use { "michaelb/sniprun", run = "bash ./install.sh" }
   use {
     "iamcco/markdown-preview.nvim",
     run = "cd app && npm install",
-    ft = "markdown",
-    cmd = "MarkdownPreview",
-  }
-  use {
-    "christianchiarulli/JABS.nvim",
-    requires = { "kyazdani42/nvim-web-devicons" }, -- optional
+    -- 不用 ft 加载：packer 的 ft 加载会 packadd 后重跑 FileType，
+    -- 导致 ftplugin/syntax/indent 反复加载。改为命令触发，用时才加载。
+    cmd = { "MarkdownPreview", "MarkdownPreviewToggle", "MarkdownPreviewStop" },
   }
   use {
     "ghillb/cybu.nvim",
@@ -140,8 +142,8 @@ return packer.startup(function(use)
   use {
     "dhruvasagar/vim-table-mode",
     opt = true,
+    -- 同理去掉 ft：表格工具按命令使用即可
     cmd = "TableModeToggle",
-    ft = { "markdown", "text" },
   }
   use {
     "dkarter/bullets.vim",
@@ -173,28 +175,6 @@ return packer.startup(function(use)
   use "hrsh7th/cmp-nvim-lsp"
   use "hrsh7th/cmp-emoji"
   use "hrsh7th/cmp-nvim-lua"
-  use "rcarriga/cmp-dap"
-  use {
-    "tzachar/cmp-tabnine",
-    config = function()
-      local tabnine = require "cmp_tabnine.config"
-      tabnine:setup {
-        max_lines = 1000,
-        max_num_results = 20,
-        sort = true,
-        run_on_every_keystroke = true,
-        snippet_placeholder = "..",
-        ignore_file_types = { -- default is not ignore
-          -- uncomment to ignore in lua:
-          -- lua = ture
-        }
-      }
-    end,
-    -- run = "./install.sh",
-    run = run_cmd, -- different in window or linux
-    -- after = "nvim-cmp", -- for window, linux don't need
-    requires = "hrsh7th/nvim-cmp",
-  }
   -- use 'David-Kunz/cmp-npm' -- doesn't seem to work
 
   -- snippets
@@ -203,7 +183,6 @@ return packer.startup(function(use)
 
   -- LSP
   use "neovim/nvim-lspconfig" -- enable LSP
-  use "williamboman/nvim-lsp-installer" -- simple to use language server installer
   use "tamago324/nlsp-settings.nvim" -- language server settings defined in json for
   use "jose-elias-alvarez/null-ls.nvim" -- for formatters and linters
   use "filipdutescu/renamer.nvim"
@@ -234,18 +213,19 @@ return packer.startup(function(use)
   }
   use "JoosepAlviste/nvim-ts-context-commentstring"
   use "p00f/nvim-ts-rainbow"
-  use "nvim-treesitter/playground"
   use "windwp/nvim-ts-autotag"
   use "romgrk/nvim-treesitter-context"
-  use "mizlan/iswap.nvim"
 
   -- Git
-  use "lewis6991/gitsigns.nvim" -- Git integration: signs, hunk actions, blame, etc.
+  use {
+    "lewis6991/gitsigns.nvim", -- Git integration: signs, hunk actions, blame, etc.
+    event = { "BufReadPre", "BufNewFile" },
+    config = function()
+      require "user.gitsigns"
+    end,
+  }
   use "f-person/git-blame.nvim" -- Show git blame info
   use "ruifm/gitlinker.nvim" -- Generate shareable file permalinks for several git hosts.
-  use "mattn/vim-gist"
-  use "mattn/webapi-vim"
-  use "rhysd/conflict-marker.vim"
   use {
     "tpope/vim-fugitive",
     cmd = {
@@ -264,22 +244,8 @@ return packer.startup(function(use)
   } -- Git commands in nvim
   use "tpope/vim-rhubarb" -- Fugitive-companion to interact with github
 
-  -- DAP
-  use "mfussenegger/nvim-dap"
-  use "theHamsta/nvim-dap-virtual-text"
-  use "rcarriga/nvim-dap-ui"
-  use "Pocco81/DAPInstall.nvim"
-
-  -- Translating plugin for Vim/Neovim
-  use { "lyb200/vim-translator" }
-  -- use 'voldikss/vim-translator'
-
   -- A simple plugin for opening urls in browser
   use { "lyb200/vim-open-url" }
-
-  -- ranger
-  use { "kevinhwang91/rnvimr", cmd = { "RnvimrToggle", "RnvimrResize" } }
-  -- use "lyokha/vim-xkbswitch"
 
   -- Automatically set up your configuration after cloning packer.nvim
   -- Put this at the end after all plugins

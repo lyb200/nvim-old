@@ -6,18 +6,14 @@ end
 local servers = {
   "cssls",
   "cssmodules_ls",
-  --"emmet_ls",
   "html",
   -- "jdtls",
   "jsonls",
-  "solc",
   "sumneko_lua",
-  "tflint",
   "tsserver",
   "pyright",
   "yamlls",
   "bashls",
-  "clangd",
 }
 
 local settings = {
@@ -48,6 +44,9 @@ local settings = {
   -- install_root_dir = path.concat { vim.fn.stdpath "data", "lsp_servers" },
 }
 
+-- 注意：必须在 lspconfig[server].setup() 之前同步执行，
+-- 它负责把 lspconfig 各 server 的 cmd 指向 installer 的安装路径，
+-- 延迟执行会导致服务器无法启动（LSP 不挂载）。
 lsp_installer.setup(settings)
 
 local lspconfig_status_ok, lspconfig = pcall(require, "lspconfig")

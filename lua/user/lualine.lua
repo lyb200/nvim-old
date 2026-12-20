@@ -39,17 +39,32 @@ local mode_color = {
   t = "#D7BA7D",
 }
 
+-- 模式名对照：vim.fn.mode() 返回的是短代码，这里翻成可读的大写名称。
+local mode_labels = {
+  n = "NORMAL",
+  no = "OPERATOR", nov = "OPERATOR", noV = "OPERATOR", ["no\22"] = "OPERATOR",
+  i = "INSERT", ic = "INSERT", ix = "INSERT",
+  v = "VISUAL", V = "V-LINE", ["\22"] = "V-BLOCK", ["\19"] = "S-BLOCK",
+  s = "SELECT", S = "S-LINE",
+  c = "COMMAND", cv = "COMMAND", ce = "COMMAND",
+  R = "REPLACE", Rc = "REPLACE", Rv = "V-REPLACE", Rx = "REPLACE",
+  r = "PROMPT", rm = "MORE", ["r?"] = "CONFIRM", ["!"] = "SHELL",
+  t = "TERMINAL",
+}
+
 local mode = {
-  -- mode component
+  -- 状态栏最左一格：原来只画一个 "▊" 色块，看不出当前是什么模式。
+  -- 改为「彩色块 + 模式名」，与新版的 lualine "mode" 组件行为一致；
+  -- 配色仍沿用上面 mode_color，各模式颜色保持原样。
   function()
-    return "▊"
+    local m = vim.fn.mode()
+    return mode_labels[m] or m:upper()
   end,
   color = function()
-    -- auto change color according to neovims mode
-    return { fg = mode_color[vim.fn.mode()] }
+    local c = mode_color[vim.fn.mode()] or "#569cd6"
+    return { fg = "#252525", bg = c, gui = "bold" }
   end,
-  -- padding = { right = 1 },
-  padding = 0,
+  padding = { left = 1, right = 1 },
 }
 
 local hide_in_width = function()
@@ -194,3 +209,21 @@ lualine.setup {
   tabline = {},
   extensions = {},
 }
+
+-- 进入命令行时立刻刷新一次状态栏。
+-- 不加这个的话，\s 这类「展开后停在命令行」的映射会把屏幕刷在 mode 变成 c 之前，
+-- 状态栏会慢一拍仍显示 NORMAL，要等下一次按键才变成 COMMAND。
+-- 三个要点：
+--   1) 同时监听 ModeChanged —— 映射展开时 CmdlineEnter 可能早于模式真正切换；
+--   2) 用 vim.schedule 把刷新推到下一轮事件循环，
+--      否则回调里 vim.fn.mode() 读到的还是映射执行中的 "n"；
+--   3) 用 redrawstatus! 强制重新求值 statusline。直接调 lualine 的 refresh
+--      在老版本上是私有接口，可能悄悄失败，不重绘就永远停在旧字样。
+vim.api.nvim_create_autocmd({ "CmdlineEnter", "ModeChanged" }, {
+  group = vim.api.nvim_create_augroup("UserLualineCmdlineRefresh", { clear = true }),
+  callback = function()
+    vim.schedule(function()
+      pcall(vim.cmd, "redrawstatus!")
+    end)
+  end,
+})

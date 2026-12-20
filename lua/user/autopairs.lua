@@ -6,6 +6,9 @@ end
 
 npairs.setup {
   check_ts = true,    -- ts stand for tree-sitter
+  -- 退格键改由 user/cnpairs.lua 统一接管（中文全角配对也归它判断），
+  -- 这里关掉插件自带的 <BS> 映射，避免两套映射互相覆盖
+  map_bs = false,
   ts_config = {
     lua = { "string", "source" },
     javascript = { "string", "template_string" },

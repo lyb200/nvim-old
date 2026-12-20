@@ -56,6 +56,133 @@ dashboard.section.footer.opts.hl = "Type"
 dashboard.section.header.opts.hl = "Include"
 dashboard.section.buttons.opts.hl = "Keyword"
 
+-- 各区块按（折回后的）真实列数居中。
+dashboard.section.header.opts.position = "center"
+dashboard.section.buttons.opts.position = "center"
+dashboard.section.footer.opts.position = "center"
+
+-- 居中改为自己算，不再用 alpha 自带的 align_center。
+-- 自带实现有两个坑，都会让整块内容贴到左边：
+--   1) 它用 bit.arshift(win_width - longest, 1)。一旦 win_width <= longest，
+--      结果是负数，而 spaces(负数) 得到空串 —— 不是"居中失败"，是静默变成 0 缩进。
+--   2) 它只认传入的 state.win_width。启动瞬间这个值可能还是旧的（nvim-qt 先给
+--      一个默认尺寸再调整），算出来的缩进就偏小，而且之后不重算。
+-- 这里取 state.win_width / 窗口实际宽度 / v:columns 三者的最大值，负数钳到 0。
+local function my_align_center(tbl, state)
+  local longest = 0
+  for _, line in pairs(tbl) do
+    longest = math.max(longest, vim.fn.strdisplaywidth(line))
+  end
+  local w = math.max(
+    tonumber(state and state.win_width) or 0,
+    vim.api.nvim_win_get_width(0),
+    vim.o.columns
+  )
+  local left = math.max(0, math.floor((w - longest) / 2))
+  local padding = string.rep(" ", left)
+  local centered = {}
+  for k, v in pairs(tbl) do
+    centered[k] = padding .. v
+  end
+  return centered, left
+end
+alpha.align_center = my_align_center
+
+-- 真正的病根：首页每行都不到一屏宽，可一旦窗口被水平滚动（leftcol > 0），
+-- 左边那些「居中用的空格」就整段被滚出屏幕，看上去就是首页贴到了左边。
+-- 启动瞬间 nvim-qt 给的窗口比最终尺寸窄，nvim 为了露出光标会横向滚一次，
+-- 之后窗口变宽不会自己复位，于是 leftcol 一直停在 6~11 列上。
+local function reset_leftcol()
+  if vim.bo.filetype ~= "alpha" then
+    return
+  end
+  pcall(function()
+    local v = vim.fn.winsaveview()
+    if (v.leftcol or 0) > 0 or (v.skipcol or 0) > 0 then
+      v.leftcol = 0
+      v.skipcol = 0
+      vim.fn.winrestview(v)
+    end
+  end)
+end
+
 dashboard.opts.opts.noautocmd = true
--- vim.cmd([[autocmd User AlphaReady echo 'ready']])
+
+-- 首页左侧那列 "~"（在 agave 字体下看着像竖排的 2）是 nvim-qt 0.2.20
+-- 前端自己给「文件末尾之后的行」画的，不看 fillchars，所以设 eob 无效。
+-- 解法：把 buffer 补空行到窗口高度，末尾不再有空行，eob 标记也就没了。
+-- 注意不能用 vim.o.lines：setup 那一刻窗口还没定尺寸（会读到 900+），
+-- 必须等窗口就绪后按 nvim_win_get_height 补。
+local function pad_to_window()
+  if vim.bo.filetype ~= "alpha" then
+    return
+  end
+  local h = vim.api.nvim_win_get_height(0)
+  local n = vim.api.nvim_buf_line_count(0)
+  if n >= h then
+    return
+  end
+  local fill = {}
+  for i = 1, h - n do
+    fill[i] = ""
+  end
+  -- alpha 的 buffer 是 nomodifiable，写行前要临时放开
+  local ok = pcall(function()
+    vim.bo.modifiable = true
+    vim.api.nvim_buf_set_lines(0, -1, -1, false, fill)
+  end)
+  pcall(function()
+    vim.bo.modifiable = false
+  end)
+  return ok
+end
+
+-- 窗口尺寸一变就重画一遍：alpha 只在 start/redraw 时算缩进，
+-- 不重画的话 resize 之后内容位置就一直停在旧缩进上（看起来就是贴左边 / 被别的窗口挡住）。
+local function redraw_center()
+  if vim.bo.filetype ~= "alpha" then
+    return
+  end
+  pcall(function()
+    require("alpha").redraw()
+  end)
+  vim.defer_fn(function()
+    reset_leftcol()
+    pad_to_window()
+    reset_leftcol()
+  end, 80)
+end
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "alpha",
+  callback = function()
+    -- 首页不换行、不横向滚动，leftcol 一旦非 0 就把居中空格滚没了
+    vim.wo.wrap = true
+    vim.wo.sidescrolloff = 0
+    -- 启动时 nvim-qt 的窗口尺寸比 alpha 首次渲染晚定下来，补两次重画
+    vim.defer_fn(redraw_center, 260)
+    vim.defer_fn(redraw_center, 900)
+  end,
+})
+
+vim.api.nvim_create_autocmd("VimResized", {
+  callback = function()
+    vim.defer_fn(redraw_center, 120)
+  end,
+})
+
+-- 分屏/关窗也会改变当前窗口的列数（WinResized 是 0.9 才有的，pcall 兜一下）
+pcall(vim.api.nvim_create_autocmd, "WinResized", {
+  callback = function()
+    vim.defer_fn(redraw_center, 120)
+  end,
+})
+
+-- 兜底：任何原因引起的横向滚动都按回去
+pcall(vim.api.nvim_create_autocmd, "WinScrolled", {
+  callback = function()
+    reset_leftcol()
+  end,
+})
+
 alpha.setup(dashboard.opts)

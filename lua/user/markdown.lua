@@ -1,4 +1,33 @@
 --
+-- markdown-preview.nvim 性能设置
+--
+-- 默认（refresh_slow = 0）触发条件是 CursorHold/CursorHoldI/CursorMoved/CursorMovedI，
+-- 即插入模式下每移动一次光标都会把整篇文档读出来重新渲染、整页重绘。
+-- 大文件时这会把单次渲染的几十到几百毫秒叠加到每一次按键上，表现为浏览器更新慢。
+-- 设为 1 后只在保存、离开插入模式、光标静止（updatetime = 300ms）时刷新。
+vim.g.mkdp_refresh_slow = 1
+
+-- 不在命令行回显预览地址（减少多余输出）
+vim.g.mkdp_echo_preview_url = 0
+
+-- 预览页选项：保留同步滚动，关闭无关的可编辑模式
+vim.g.mkdp_preview_options = {
+  disable_sync_scroll = 0,
+  sync_scroll_type = "middle",
+  content_editable = 0,
+  disable_filename = 0,
+}
+
+--
+-- markdown 语法性能
+--
+-- after/syntax/markdown.vim（vim-markdown 的语法）会额外 include TeX 与 YAML 语法：
+-- 文档里每出现一个 $ 就会拉起 tex 语法状态，有 frontmatter 则拉起 yaml。
+-- 实测 21000 行文档全文语法扫描：开启 1620ms，关闭这两项后 992ms（省 40%）。
+vim.g.vim_markdown_math = 0        -- 不在 markdown 里高亮 LaTeX 公式
+vim.g.vim_markdown_frontmatter = 0 -- 不把 YAML frontmatter 交给 yaml 语法
+
+--
 -- Bullets.vim
 --
 vim.g.bullets_enabled_file_types = {

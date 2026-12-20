@@ -18,13 +18,15 @@ configs.setup {
     -- use_languagetree = true,
     enable = true, -- false will disable the whole extension
     -- disable = { "css", "html" }, -- list of language that will be disabled
-    disable = { "css", "markdown" }, -- list of language that will be disabled
-    additional_vim_regex_highlighting = true,
+    -- help 的 parser 已用 :TSUpdate 重装，现与 queries/help 版本一致，
+    -- 因此启用 tree-sitter 高亮（parser 2026-12-13 编译，queries 2022-11-30）
+    disable = { "css", "markdown" },
+    additional_vim_regex_highlighting = false,
   },
   autopairs = {
     enable = true,
   },
-  indent = { enable = true, disable = { "yaml", "python", "css" } },
+  indent = { enable = true, disable = { "yaml", "python", "css", "markdown", "markdown.pandoc" } },
   context_commentstring = {
     enable = true,
     enable_autocmd = false,
@@ -44,9 +46,6 @@ configs.setup {
       -- "LawnGreen",
     },
     disable = { "html" },
-  },
-  playground = {
-    enable = true,
   },
   --=============================================--
   --== my configs below & ensure_installed opt ==--

@@ -4,6 +4,6 @@ if not status_ok then
 end
 
 require "user.lsp.lsp-signature"
-require "user.lsp.lsp-installer"
+require "user.lsp.servers" -- 直接指定各 server 路径（不再依赖已归档的 nvim-lsp-installer）
 require("user.lsp.handlers").setup()
 require "user.lsp.null-ls"

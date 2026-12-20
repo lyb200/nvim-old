@@ -19,7 +19,10 @@ local options = {
   backspace = "indent,eol,start",
   textwidth = 0,
   startofline = true,                              -- move the cursor to the first non-blank of the line
-  autochdir = true,                                -- can change directory
+  -- 关闭 autochdir：它会在每次切 buffer 时改全局 cwd，干扰 LSP 的 root_dir
+  -- 判定、telescope 的相对路径和 nvim-tree 的当前目录。
+  -- 需要跟着文件走时用 :cd %:p:h 手动切。
+  autochdir = false,
   history = 1000,                                  -- keep 1000 items in the history
   foldlevel = 99,
   foldenable = true,
@@ -62,7 +65,8 @@ local options = {
   termguicolors = true,                            -- set term gui colors (most terminals support this)
   -- guifont = "monospace:h17",                    -- the font used in graphical neovim applications
   -- guifont = "agave Nerd Font:h14:cANSI:qDRAFT",    -- the font used in graphical neovim applications
-  guifont = "agave Nerd Font:h14",    -- the font used in graphical neovim applications
+  guifont = "agave Nerd Font:h18",    -- the font used in graphical neovim applications
+  linespace = 2,                      -- 行距(仅 GUI 生效)，让中文上下不贴太紧；大了可调回 3，仍嫌紧可加
 
   -------------------------------------------------------------------
   -- Tabs, indent
@@ -79,7 +83,7 @@ local options = {
   timeoutlen = 500,                                -- time to wait for a mapped sequence to complete (in milliseconds)
   undolevels = 5000,
   updatetime = 300,                                -- faster completion (4000ms default)
-  synmaxcol = 240,                                 -- Max column for syntax highlight
+  synmaxcol = 500,                                 -- Max column for syntax highlight（markdown 长行也能高亮）
   ttimeoutlen = 50,
   lazyredraw = true,
   -- Set grep default grep command with ripgrep
@@ -99,8 +103,10 @@ for k, v in pairs(options) do
   opt[k] = v
 end
 
+-- 关闭 netrw（现由 nvim-tree 负责文件浏览）
+-- 注意：变量名是 loaded_netrwPlugin，之前误写成 loade_ 导致插件仍被加载
 vim.g.loaded_netrw = 1
-vim.g.loade_netrwPlugin = 1
+vim.g.loaded_netrwPlugin = 1
 opt.fillchars.eob=" "
 
 -- Don't pass message to ins-completion-menu
@@ -111,6 +117,8 @@ opt.whichwrap:append "<,>,[,]"
 opt.formatoptions:remove { "c", "r", "o" }
 opt.diffopt:append "vertical"                     -- show diffs side by side
 opt.matchpairs:append "<:>,«:»"
+-- 中文成对符号，让 % 也能在成对的中文符号间跳转
+opt.matchpairs:append { "“:”", "‘:’", "「:」", "『:』", "《:》", "【:】", "（:）" }
 opt.errorformat:append "%f:%l:%c%p%m"
 
 vim.filetype.add({
@@ -121,8 +129,8 @@ vim.filetype.add({
 
 -- some terminal need
 vim.cmd [[
-  " set color
-  let &t_CO=256
+  " set color（termcap 名是 t_Co，不是 t_CO）
+  let &t_Co=256
   " some version color incorrect
   let &t_ut=''
   " set cursor sharp
@@ -135,19 +143,11 @@ vim.cmd [[
   exec "nohlsearch"
 ]]
 
-if has "unix" then
-  opt.keywordprg = ":help"                        -- this option maybe ":Man"
-else
-  opt.keywordprg = ":help"
-end -- TODO: in linux, keywordprg=:Man, does't work
+-- K 键统一查 :help（Windows 没有 :Man）
+opt.keywordprg = ":help"
 
 if has "linebreak" then
   opt.linebreak = true
-  --⤷(U+2937)
-  --[[ opt.showbreak = "⤷" ]]
-  --[[ if fn.empty "breakindentopt" == 1 then ]]
-  --[[   opt.breakindentopt = "shift:2" ]]
-  --[[ end ]]
 end
 
 vim.g.loaded_perl_provider = 0
@@ -158,8 +158,13 @@ if vim.fn.has "unix" == 1 then
   vim.g.perl_host_prog = "/usr/bin/perl"
 else
   --[[ vim.g.python3_host_prog = "c:/python310/python3" ]]
-  vim.g.python3_host_prog = "c:/python3/python"
+  -- 独立 Python 3.12（C:\Users\Sameul\tools\python312），系统 C:\python3 仍为 3.9 供其他程序使用
+  vim.g.python3_host_prog = "C:/Users/Sameul/tools/python312/python.exe"
 end
+
+-- Node：Neovim 0.9 的 node provider 固定调用 PATH 里的 node，
+-- 因此只在本进程内把独立 Node 26 放到最前，系统 Node 16 不受影响
+vim.env.PATH = "C:/Users/Sameul/tools/nodejs-lts;" .. (vim.env.PATH or "")
 -- highlight support embedded lua, python and js
 vim.g.vimsyn_embed = "lpj"
 

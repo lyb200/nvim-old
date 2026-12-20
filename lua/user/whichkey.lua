@@ -118,8 +118,10 @@ local mappings = {
   },
   ["e"] = { "<cmd>NvimTreeToggle<cr>", "Explorer" },
   ["h"] = { "<cmd>nohlsearch<CR>", "No hlsearch" },
+  ["o"] = { "<cmd>TrimSpace<cr>", "Trim space" },
   ["/"] = { '<cmd>lua require("Comment.api").toggle_current_linewise()<CR>', "Comment" },
   ["c"] = { "<cmd>Bdelete!<CR>", "Close Buffer" },
+  ["D"] = { "<cmd>lua vim.cmd('cd ' .. vim.fn.fnameescape(vim.fn.expand('%:p:h')))<cr>", "Cd to file dir" },
   ["P"] = { "<cmd>lua require('telescope').extensions.projects.projects()<cr>", "Projects" },
   ["R"] = { '<cmd>lua require("renamer").rename()<cr>', "Rename" },
   ["z"] = { "<cmd>ZenMode<cr>", "Zen" },
@@ -135,13 +137,15 @@ local mappings = {
   },
 
   r = {
-    name = "Replace rename Ranger Run",
+    name = "Replace rename Run",
     p = { "<cmd>lua require('spectre').open()<cr>", "Replace" },
     w = { "<cmd>lua require('spectre').open_visual({select_word=true})<cr>", "Replace Word" },
     f = { "<cmd>lua require('spectre').open_file_search()<cr>", "Replace Buffer" },
     u = { "<cmd>lua require('user.functions').CompileRunGcc()<CR>", "run code" },
-    a = { ":RnvimrToggle<CR>", "Ranger<M-r>|<M-s>" },
     n = { "<cmd>lua require('renamer').rename({empty = true})<cr>", "Rename" },
+    s = { "<cmd>RunSnip<cr>", "Run Selection" },
+    S = { "<cmd>RunSnip<cr>", "Run File" },
+    v = { "<cmd>LivePreview<cr>", "Preview HTML/CSS" },
   },
 
   f = {
@@ -189,15 +193,6 @@ local mappings = {
       "<cmd>Gitsigns diffthis HEAD<cr>",
       "Diff",
     },
-    G = {
-      name = "Gist",
-      a = { "<cmd>Gist -b -a<cr>", "Create Anon" },
-      d = { "<cmd>Gist -d<cr>", "Delete" },
-      f = { "<cmd>Gist -f<cr>", "Fork" },
-      g = { "<cmd>Gist -b<cr>", "Create" },
-      l = { "<cmd>Gist -l<cr>", "List" },
-      p = { "<cmd>Gist -b -p<cr>", "Create Private" },
-    },
   },
 
   l = {
@@ -241,22 +236,6 @@ local mappings = {
     q = { "<cmd>lua require('surround').toggle_quotes()<cr>", "Quotes" },
     b = { "<cmd>lua require('surround').toggle_brackets()<cr>", "Brackets" },
   }, ]]
-
-  s = {
-    -- name = "Session",
-    -- s = { "<cmd>SaveSession<cr>", "Save" },
-    -- l = { "<cmd>LoadLastSession!<cr>", "Load Last" },
-    -- d = { "<cmd>LoadCurrentDirSession!<cr>", "Load Last Dir" },
-    -- f = { "<cmd>Telescope sessions save_current=false<cr>", "Find Session" },
-    name = "SnipRun",
-    c = { "<cmd>SnipClose<cr>", "Close" },
-    f = { "<cmd>%SnipRun<cr>", "Run File" },
-    i = { "<cmd>SnipInfo<cr>", "Info" },
-    m = { "<cmd>SnipReplMemoryClean<cr>", "Mem Clean" },
-    r = { "<cmd>SnipReset<cr>", "Reset" },
-    t = { "<cmd>SnipRunToggle<cr>", "Toggle" },
-    x = { "<cmd>SnipTerminate<cr>", "Terminate" },
-  },
 
   t = {
     name = "Terminal",
@@ -315,7 +294,6 @@ local mappings = {
   T = {
     name = "Treesitter",
     h = { "<cmd>TSHighlightCapturesUnderCursor<cr>", "Highlight" },
-    p = { "<cmd>TSPlaygroundToggle<cr>", "Playground" },
   },
   k = { "K", "keywordprg" },
   m = {
@@ -324,8 +302,8 @@ local mappings = {
     T = { ":MarkdownPreviewToggle<CR>", "MarkdownPreviewToggle" },
     s = { ":MarkdownPreviewStop<CR>", "MarkdownPreviewStop" },
     t = { "<cmd>TableModeToggle<CR>", "tab mode toggle" },
-    r = { "<cmd>RenumberList<CR>", "RenumberList" },
-    x = { "<cmd>ToggleCheckbox<CR>", "ToggleCheckbox" },
+    r = { "<cmd>MdRenumberList<CR>", "重排有序编号" },
+    x = { "<cmd>MdToggleCheckbox<CR>", "切换勾选框" },
   },
   H = { "H", "original H" },
   L = { "L", "original L" },
@@ -353,7 +331,7 @@ local vmappings = {
   s = { "<esc><cmd>'<,'>SnipRun<cr>", "Run range" },
   m = {
     name = "Markdown",
-    r = { "<cmd>RenumberSelection<CR>", "RenumberSelection" },
+    r = { "<cmd>MdRenumberList<CR>", "重排选区编号" },
   },
   y = { "selected text in register" },
   Y = { "selected text in register" },

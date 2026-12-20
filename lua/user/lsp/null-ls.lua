@@ -12,6 +12,20 @@ local diagnostics = null_ls.builtins.diagnostics
 -- npm install --save-dev prettier prettier-plugin-solidity
 null_ls.setup {
   debug = false,
+  -- 不对 markdown 附件：prettier 默认支持 markdown，会让每个 md 文件在打开时
+  -- 启动一次格式化引擎，保存时把全文重排（中文笔记的换行和列表符号会被改动）。
+  -- 需要在 md 上格式化时，可在文件里手动执行 :Prettier。
+  -- 注意：这个版本的 null-ls（2022-12）should_attach 只接收 bufnr 一个参数
+  should_attach = function(bufnr)
+    if type(bufnr) ~= "number" then
+      return true
+    end
+    local ok, ft = pcall(vim.api.nvim_buf_get_option, bufnr, "filetype")
+    if not ok or type(ft) ~= "string" then
+      return true
+    end
+    return ft ~= "markdown" and ft ~= "markdown.pandoc"
+  end,
   sources = {
     formatting.prettier.with {
       extra_filetypes = { "toml", "solidity" },

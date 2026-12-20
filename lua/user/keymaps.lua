@@ -63,7 +63,6 @@ vim.cmd [[
   cnoreabbrev gitc Git commit -m '
   cnoreabbrev gitp Git push
   cnoreabbrev gitl Git pull
-  cnoreabbrev w!! <C-u>w !sudo tee > /dev/null %
 ]]
 
 -- vim.cmd ":command! WQ wq"  -- useful
@@ -72,9 +71,7 @@ vim.cmd [[
 -- keymap("c", "WQ", "wq", opts)
 -- keymap("c", "WQA", "wqa", opts)
 
--- Allow saving of files as sudo when I forgot to start vim using sudo.
-keymap("c", "<C-S>", ":<C-u>w !sudo tee > /dev/null %", { noremap = true })
--- vim.cmd [[cnoremap <C-S> :<C-u>w !sudo tee > /dev/null %]]
+-- 原 sudo 保存映射（:w !sudo tee）只适用于 Linux，Windows 无 sudo，已移除
 
 keymap("n", "/", "/\\v", {})
 -- keymap("v", "/", "/\\v", {})
@@ -109,6 +106,11 @@ keymap("i", "<C-w>", "<C-g>u<C-w>", opts)
 -- make :lmap and IM turn off automatically when leaving Insert mode.
 keymap("i", "<Esc>", "<ESC>:set iminsert=0 imsearch=0<CR>", opts)
 
+-- jk 退出插入模式（用惯了，恢复）。
+-- 行为与 <Esc> 保持一致：顺手把 iminsert/imsearch 清零，免得下次进插入模式还挂着输入法状态。
+-- 代价是中文输入法下拼音里出现 jk 会误退出，自己权衡。
+keymap("i", "jk", "<ESC>:set iminsert=0 imsearch=0<CR>", opts)
+
 -- Normal --
 -- Better window navigation
 keymap("n", "<C-h>", "<C-w>h", opts)
@@ -131,8 +133,8 @@ keymap("n", "<A-j>", "<Esc>:move .+1<CR>==gi", opts)
 keymap("n", "<A-k>", "<Esc>:move .-2<CR>==gi", opts)
 
 -- Insert --
--- Press jk fast to enter
-keymap("i", "jk", "<ESC>", opts)
+-- 原 jk 快速退出插入模式已移除：中文输入法下敲 jk 拼音会误触发。
+-- 退出插入模式请用 <Esc>（已配合关闭 iminsert）。
 
 -- Visual --
 -- Stay in indent mode
@@ -160,7 +162,9 @@ keymap("t", "<C-l>", "<C-\\><C-N><C-w>l", term_opts)
 
 -- Custom
 keymap("n", "<esc><esc>", "<cmd>nohlsearch<cr>", opts)
-keymap("n", "<TAB>", "<cmd>lua vim.lsp.buf.signature_help()<CR>", opts)
+-- 注意：<TAB> 与 <C-i> 是同一个键码 0x09，映射 <TAB> 会把 Ctrl+I（跳到较新的位置）一起吃掉，
+-- 所以这里改用 <C-s>；<C-k> 已用于窗口上移，不能用。
+keymap("n", "<C-s>", "<cmd>lua vim.lsp.buf.signature_help()<CR>", opts)
 keymap("n", "sc", "<cmd>Bdelete!<CR>", opts)
 -- keymap("n", "<F1>", ":e ~/Notes/<cr>", opts)
 keymap("n", "<F3>", ":e .<cr>", opts)
@@ -174,7 +178,6 @@ keymap(
   opts
 )
 keymap("n", "<F7>", "<cmd>TSHighlightCapturesUnderCursor<cr>", opts)
-keymap("n", "<F8>", "<cmd>TSPlaygroundToggle<cr>", opts)
 keymap("n", "<F11>", "<cmd>lua vim.lsp.buf.references()<CR>", opts)
 keymap("n", "<F12>", "<cmd>lua vim.lsp.buf.definition()<CR>", opts)
 keymap("v", "//", [[y/\V<C-R>=escape(@",'/\')<CR><CR>]], opts)
@@ -194,21 +197,51 @@ keymap("n", "<c-n>", ":e ~/Notes/<cr>", opts)
 -- keymap("n", "c*", [[/\<<C-R>=expand('<cword>')<CR>\>\C<CR>``cgn]], opts)
 -- keymap("n", "c#", [[?\<<C-R>=expand('<cword>')<CR>\>\C<CR>``cgN]], opts)
 -- keymap("n", "gx", [[:execute '!brave ' . shellescape(expand('<cfile>'), 1)<CR>]], opts)
-keymap("n", "gx", [[:silent execute '!$BROWSER ' . shellescape(expand('<cfile>'), 1)<CR>]], opts)
--- Change '<CR>' to whatever shortcut you like :)
-keymap("n", "<CR>", "<cmd>NeoZoomToggle<CR>", { noremap = true, silent = true, nowait = true })
-
-keymap("n", "-", ":lua require'lir.float'.toggle()<cr>", opts)
-keymap("n", "=", "<cmd>JABSOpen<CR>", { noremap = true, silent = true, nowait = true })
+-- gx 打开光标下的链接/文件
+-- Windows 下没有 $BROWSER，改用 start 调用默认程序；Unix 保留 $BROWSER
+if vim.fn.has "win32" == 1 then
+  keymap(
+    "n",
+    "gx",
+    [[:silent execute '!start "" ' . shellescape(expand('<cfile>'))<CR>]],
+    opts
+  )
+else
+  keymap("n", "gx", [[:silent execute '!$BROWSER ' . shellescape(expand('<cfile>'), 1)<CR>]], opts)
+end
+-- 放大当前窗口：从 <CR> 改成 <Space><CR>
+-- （<CR> 是帮助页跳转、补全确认、quickfix 跳转的关键键，全局占用会把它们一起吃掉）
+keymap("n", "<space><CR>", "<cmd>NeoZoomToggle<CR>", { noremap = true, silent = true, nowait = true })
 
 keymap("n", "<space>a", "<cmd>Alpha<cr>", opts)
 keymap("n", "<space>e", "<cmd>NvimTreeToggle<cr>", opts)
 keymap("n", "<space>h", "<cmd>nohlsearch<CR>", opts)
 
+-- 跳到当前文件所在目录（autochdir 已关，需要时手动切 cwd）
+-- 只处理磁盘上真实存在的文件；终端/help/NvimTree 这类无路径 buffer 直接提示，不报错
+-- 这里用 vim.keymap.set 而不是本地 keymap() 包装，因为后者只接受字符串 rhs
+vim.keymap.set("n", "<space>D", function()
+  local dir = vim.fn.expand "%:p:h"
+  if dir == "" or vim.fn.isdirectory(dir) == 0 then
+    vim.api.nvim_echo({ { "当前 buffer 没有对应的磁盘目录", "WarningMsg" } }, false, {})
+    return
+  end
+  vim.cmd("cd " .. vim.fn.fnameescape(dir))
+  vim.api.nvim_echo({ { "cwd -> " .. vim.fn.getcwd() } }, false, {})
+end, { noremap = true, silent = true, desc = "跳到当前文件目录" })
+
+-- Markdown 列表：重排编号 / 切换勾选框（visual 下作用于选区）
+keymap("n", "<space>mr", "<cmd>MdRenumberList<cr>", opts)
+keymap("x", "<space>mr", ":<C-u>MdRenumberList<cr>", opts)
+keymap("n", "<space>mx", "<cmd>MdToggleCheckbox<cr>", opts)
+keymap("x", "<space>mx", ":<C-u>MdToggleCheckbox<cr>", opts)
+
 -- my some function
 -- can make * at visual characters
+-- 注意：函数必须是全局的（不带 s:），否则 :call VSetSearch() 会报
+-- E117: Unknown function，x 模式的 * / # 就失效了
 vim.cmd [[
-  function! s:VSetSearch(cmdtype)
+  function! VSetSearch(cmdtype)
     let temp = @s
     norm! gv"sy
     let @/ = '\V' . substitute(escape(@s, a:cmdtype.'\'), '\n', '\\n', 'g')

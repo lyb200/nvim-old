@@ -12,6 +12,11 @@ vim.g.indent_blankline_filetype_exclude = {
   "neogitstatus",
   "NvimTree",
   "Trouble",
+  -- markdown 没有代码缩进层级，缩进线纯属噪声；且每行都要跑一次 treesitter
+  -- scope 查询，大文档滚动时会持续消耗
+  "markdown",
+  "markdown.pandoc",
+  "text",
 }
 vim.g.indentLine_enabled = 1
 -- vim.g.indent_blankline_char = "│"

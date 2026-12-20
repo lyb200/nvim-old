@@ -4,7 +4,8 @@ if not status_ok then
 end
 
 local actions = require "telescope.actions"
-telescope.load_extension "media_files"
+-- 扩展不预加载：telescope.extensions 是惰性管理器，首次访问（:Telescope xxx
+-- 或 require('telescope').extensions.xxx.xxx()）时才 require 扩展，省启动开销
 local icons = require("user.icons")
 
 telescope.setup {
@@ -122,4 +123,4 @@ telescope.setup {
 }
 
 -- telescope.load_extension "ui-select"
-telescope.load_extension "file_browser"
+-- file_browser 同样交给惰性管理器，:Telescope file_browser 首次调用时自动加载

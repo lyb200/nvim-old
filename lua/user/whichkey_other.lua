@@ -211,8 +211,6 @@ local backslash_mappings = {
     name = "Just_list_Alt_bindings",
     ["<A-n>"] = { "Illuminate.next_ref" },
     ["<A-p>"] = { "Illuminate.prev_ref" },
-    ["<A-f>"] = { "In_translator_float_scroll_next" },
-    ["<A-b>"] = { "In_translator_float_scroll_prev" },
     ["<A-r>"] = { "Ranger_toggle" },
     ["<t_A-r>"] = { "In_term_Ranger_toggle" },
     ["<t_A-s>"] = { "In_term_Ranger_resize" },
@@ -227,7 +225,6 @@ local backslash_mappings = {
     ["<F5>"] = { "refresh screen" },
     ["<F6>"] = { "Telescope_commands" },
     ["<F7>"] = { "TSHighlightCapturesUnderCursor" },
-    ["<F8>"] = { "TSPlaygroundToggle" },
     ["<F9>"] = { "Echo_hi<...>_trans<...>_lo..." },
   },
 }

@@ -40,9 +40,5 @@ project.setup({
   datapath = vim.fn.stdpath("data"),
 })
 
-local tele_status_ok, telescope = pcall(require, "telescope")
-if not tele_status_ok then
-	return
-end
-
-telescope.load_extension('projects')
+-- telescope 'projects' 扩展不在此预加载：telescope.extensions 惰性，
+-- require('telescope').extensions.projects.projects() 首次调用时自动加载
