@@ -45,3 +45,7 @@ java-debug/
 vscode-java-test/
 
 _backup*
+*.bak
+*.bak-*
+*.old
+wget-log
