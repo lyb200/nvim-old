@@ -34,6 +34,19 @@ vim.api.nvim_create_autocmd({ "FileType" }, {
   end,
 })
 
+-- 中文长文里关掉 linebreak（与 D:\neovim 新版配置同一对策，2026-12-26 移植）：
+-- linebreak 只在 breakat 的空白/符号边界折行，而 breakat 含 "."，遇到
+-- "1.2°C" 这类行首 ASCII 数字开头的混排时，会把 "1." 顶到行尾、"2°C…" 掉到
+-- 下一行（bench-big.md 第 14387 行可复现；0.12.6 + 本配置实测："文字其实是束缚，1."/
+-- "2°C要看到…"）。关掉后按列宽硬折行，"1.2°C" 保持完整。
+-- text 与 markdown 一视同仁；gitcommit 保留 linebreak（英文提交信息按词折行更好读）。
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "markdown", "markdown.pandoc", "text" },
+  callback = function()
+    vim.opt_local.linebreak = false
+  end,
+})
+
 -- vim-markdown 把行尾两个空格(硬换行)标记成 mkdLineBreak，默认链接 Visual，
 -- 看起来就是行尾一块米黄色方块，很扎眼。这里强制去掉背景/前景，只留位置。
 -- 语法文件可能在 FileType 之后才定义该组，所以 FileType/ColorScheme 两个时机都补一次。

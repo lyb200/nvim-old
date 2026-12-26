@@ -117,7 +117,11 @@ local function pad_to_window()
   if vim.bo.filetype ~= "alpha" then
     return
   end
-  local h = vim.api.nvim_win_get_height(0)
+  -- 只要 buffer 行数 >= 窗口高度，前端就画不出 eob 标记；这里多补几行做余量：
+  -- nvim-qt 的视口高度和 nvim 算出来的 win height 会差一两行（启动早期算的尺寸
+  -- 偏小、以及 cmdheight/laststatus 变动），补到刚好齐平时仍会漏出最下面几行 "~"。
+  -- 补在末尾、内容在第 1 行起，不影响竖向居中和 cursor 位置。
+  local h = vim.api.nvim_win_get_height(0) + 4
   local n = vim.api.nvim_buf_line_count(0)
   if n >= h then
     return
@@ -159,9 +163,15 @@ vim.api.nvim_create_autocmd("FileType", {
     -- 首页不换行、不横向滚动，leftcol 一旦非 0 就把居中空格滚没了
     vim.wo.wrap = true
     vim.wo.sidescrolloff = 0
-    -- 启动时 nvim-qt 的窗口尺寸比 alpha 首次渲染晚定下来，补两次重画
+    -- 启动时 nvim-qt 的窗口尺寸比 alpha 首次渲染晚定下来，补几次重画
     vim.defer_fn(redraw_center, 260)
     vim.defer_fn(redraw_center, 900)
+    -- 再兜一次：窗口最终尺寸有时 1.8s 后才稳定，这时补的空白行才够盖住底部 "~"
+    vim.defer_fn(function()
+      reset_leftcol()
+      pad_to_window()
+      reset_leftcol()
+    end, 1800)
   end,
 })
 
@@ -182,6 +192,15 @@ pcall(vim.api.nvim_create_autocmd, "WinResized", {
 pcall(vim.api.nvim_create_autocmd, "WinScrolled", {
   callback = function()
     reset_leftcol()
+  end,
+})
+
+-- 回到首页窗口时也补一次：启动期没赶上 pad 的情况，切回来就会露出底部 "~"
+pcall(vim.api.nvim_create_autocmd, "WinEnter", {
+  callback = function()
+    if vim.bo.filetype == "alpha" then
+      vim.defer_fn(pad_to_window, 50)
+    end
   end,
 })
 
