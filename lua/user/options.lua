@@ -65,7 +65,11 @@ local options = {
   termguicolors = true,                            -- set term gui colors (most terminals support this)
   -- guifont = "monospace:h17",                    -- the font used in graphical neovim applications
   -- guifont = "agave Nerd Font:h14:cANSI:qDRAFT",    -- the font used in graphical neovim applications
-  guifont = "agave Nerd Font:h18",    -- the font used in graphical neovim applications
+  -- 字体与新版（D:\neovim\config\nvim\lua\config\options.lua:91）保持一致：
+  --   AgaveNFMono 的 nerd 图标字形比 "agave Nerd Font" 小近一半（同为 24pt 时
+  --   U+F057 实测 12×13 vs 21×21），换成 AgaveNFMono 后状态栏 ✖ / ⚠ 的大小、
+  --   粗细与新版完全一致。
+  guifont = "AgaveNFMono:h18",    -- the font used in graphical neovim applications
   linespace = 2,                      -- 行距(仅 GUI 生效)，让中文上下不贴太紧；大了可调回 3，仍嫌紧可加
 
   -------------------------------------------------------------------
