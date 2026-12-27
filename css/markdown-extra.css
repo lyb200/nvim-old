@@ -1,0 +1,26 @@
+/* ===== 本仓库自己的预览样式（唯一需要维护的 CSS 文件）=====
+   这里只放“追加在插件内置样式之后”的规则，不放基础样式。
+   启动时 plugin/zz_mkdp_fix.lua 会把
+       <插件>/app/_static/markdown.css  +  本文件
+   拼成 <cache>/mkdp/markdown.css 再交给 g:mkdp_markdown_css，
+   所以插件升级换了内置 CSS 也不需要手工重新复制。 */
+
+/* 中文排版：两端对齐（贴近 Word 观感）
+   浏览器引擎只会"拉开"字符间距铺满整行，不会像 Word 那样压缩字距把
+   下一个字挤回上一行；所以这里解决的是右边缘参差，不改变断行位置。
+   不写 text-align 的地方（pre / code / 表格数字列）保持原样。 */
+.markdown-body p,
+.markdown-body li,
+.markdown-body blockquote p,
+.markdown-body dd {
+  text-align: justify;
+  text-align-last: left;      /* 段末一行不拉伸 */
+  text-justify: inter-ideograph;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+.markdown-body {
+  line-break: strict;          /* 标点不出现在行首（避免"。"顶格） */
+  text-rendering: optimizeLegibility;
+}
