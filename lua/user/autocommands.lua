@@ -249,10 +249,7 @@ vim.api.nvim_create_autocmd({ "BufReadPost" }, {
         vim.wo[args.buf].foldenable = true
         vim.wo[args.buf].spell = false
       end)
-      vim.notify(
-        string.format("大文件（%.0f KB / %d 行）：undo 与折叠保留，仅关闭拼写检查", size / 1024, lines),
-        vim.log.levels.INFO
-      )
+      -- 2026-12-27 按用户要求去掉提示弹窗：大文件走这套配置是常态，不必每次告知
     end
   end,
 })
