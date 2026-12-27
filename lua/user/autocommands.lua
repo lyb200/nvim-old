@@ -222,14 +222,17 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
--- 大文件保护：超过 400KB 或 8000 行时关闭 undo/折叠/自动换行
+-- 大文件保护：超过 7MB 或 60000 行时关闭 swapfile、拼写检查等昂贵项
+--
+-- 2026-12-27 阈值按用户要求与新版（D:\neovim，BIG_SIZE=7MB / BIG_LINES=60000）
+-- 对齐，原来卡在 400KB / 8000 行，把 1-2MB 的经方大笔记都算成大文件。
 --
 -- 关于语法高亮：实测（21000 行文档）开启语法后首屏 50 行只需 0.1ms，
 -- 跳到底部再算一屏 0.0ms，连续翻 20 屏合计 1.1ms。因为 markdown 语法带有
 -- syn sync linebreaks=1，空行会重置语法状态，翻页只算当前屏，不会回溯全文。
 -- 所以大文件保留语法高亮，成本主要在打开时的一次性加载，与编辑手感无关。
-local BIG_SIZE = 400 * 1024
-local BIG_LINES = 8000
+local BIG_SIZE = 7 * 1024 * 1024
+local BIG_LINES = 60000
 
 vim.api.nvim_create_autocmd({ "BufReadPost" }, {
   callback = function(args)
@@ -244,7 +247,9 @@ vim.api.nvim_create_autocmd({ "BufReadPost" }, {
       -- 2026-12-27 按用户要求：undo 与折叠不再关闭，只关真正昂贵的项
       pcall(vim.api.nvim_buf_set_option, args.buf, "undofile", true)
       pcall(vim.api.nvim_buf_set_option, args.buf, "swapfile", false)
-      pcall(vim.api.nvim_buf_set_option, args.buf, "synmaxcol", 160)
+      -- 2026-12-27 不再把 synmaxcol 压到 160：超过该列的文字直接失去高亮，
+      -- 长引用（> 开头一段几十上百字）后半截就变成正文色，观感割裂。
+      -- 全局 options.lua 已经是 synmaxcol=500，这里保持继承即可。
       pcall(function()
         vim.wo[args.buf].foldenable = true
         vim.wo[args.buf].spell = false
