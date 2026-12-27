@@ -155,13 +155,40 @@ vim.api.nvim_create_autocmd({ "VimEnter" }, {
 })
 
 vim.cmd [[
-  " open file where you leave the file
-  autocmd! BufReadPost * if line("'\"") > 1 && line("'\"") <= line("$") | exe "normal! g'\"" | endif
-
   " Control input Method
   autocmd! InsertLeave * set imdisable
   autocmd! InsertEnter * set noimdisable
 ]]
+
+-- 恢复上次光标位置（旧实现是 Vim 时代的一行，注释保留在这里备查）
+--   autocmd! BufReadPost * if line("'\"") > 1 && line("'\"") <= line("$") | exe "normal! g'\"" | endif
+-- 老写法的问题：fugitive 的 :Git 输出用完会把文件重新读一遍，也走 BufReadPost；
+-- 那一刻光标本来已经被 Vim 放回你正在编辑的位置，再跑 g'" 就把光标拽到
+-- “上次离开这个文件时”的旧位置 —— 这就是保存后执行 :git add . 光标跳到别处的成因，
+-- 文件越大、旧位置离当前越远，跳得越明显。
+-- 现在只在“真正初次打开”时归位：该缓冲区还没归过位，且光标仍停在首行首列。
+local lastplace = vim.api.nvim_create_augroup("LastPlace", { clear = true })
+vim.api.nvim_create_autocmd("BufReadPost", {
+  group = lastplace,
+  callback = function(args)
+    local buf = args.buf
+    if vim.b[buf].lastplace_done then
+      return -- 同一缓冲区再次读入（fugitive 临时缓冲区返回、:e 重读）：不动光标
+    end
+    vim.b[buf].lastplace_done = true
+    if vim.api.nvim_get_current_buf() ~= buf then
+      return
+    end
+    local pos = vim.api.nvim_win_get_cursor(0)
+    if pos[1] ~= 1 or pos[2] ~= 0 then
+      return -- 光标已在别处，说明不是刚打开，别抢
+    end
+    local mark = vim.api.nvim_buf_get_mark(buf, '"')
+    if mark[1] > 0 and mark[1] <= vim.api.nvim_buf_line_count(buf) then
+      pcall(vim.api.nvim_win_set_cursor, 0, mark)
+    end
+  end,
+})
 
 -- 清理行尾空白：不再挂在保存上，改成手动 <leader>o（Space+o）。
 -- 原实现是 autocmd BufWritePre * :%s/\s\+$//e，每次 :w 都全文正则扫描
@@ -214,17 +241,70 @@ vim.api.nvim_create_autocmd({ "BufReadPost" }, {
     local lines = vim.api.nvim_buf_line_count(args.buf)
     if size > BIG_SIZE or lines > BIG_LINES then
       -- 每条单独容错，避免一条失败导致后面的设置被跳过
-      pcall(vim.api.nvim_buf_set_option, args.buf, "undofile", false)
+      -- 2026-12-27 按用户要求：undo 与折叠不再关闭，只关真正昂贵的项
+      pcall(vim.api.nvim_buf_set_option, args.buf, "undofile", true)
       pcall(vim.api.nvim_buf_set_option, args.buf, "swapfile", false)
       pcall(vim.api.nvim_buf_set_option, args.buf, "synmaxcol", 160)
       pcall(function()
-        vim.wo[args.buf].foldmethod = "manual"
+        vim.wo[args.buf].foldenable = true
         vim.wo[args.buf].spell = false
       end)
       vim.notify(
-        string.format("大文件（%.0f KB / %d 行）：已关闭 undo 与折叠，语法高亮和自动换行保留", size / 1024, lines),
+        string.format("大文件（%.0f KB / %d 行）：undo 与折叠保留，仅关闭拼写检查", size / 1024, lines),
         vim.log.levels.INFO
       )
     end
   end,
+})
+
+-- =====================================================================
+-- shada 备份（2026-12-27 从新版 D:\neovim 移植）
+--
+-- 命令历史、跳转标记（mark）、寄存器全在同名的 shada 文件里，只在退出时
+-- 整体写出。任何一次异常退出（强杀、TaskStop、崩溃），或者同时有别的
+-- nvim 实例在写同一份 shada，旧内容就会被整份覆盖，没有任何回滚余地。
+-- 2026-12-27 就撞上过一次：main.shada 被写成 4.6KB 的残片，靠同目录残留的
+-- main.shada.tmp.a 才把历史捞回来一部分。
+--
+-- 对策：每次启动（此时本实例还没动过它）先把上一版复制成 main.prev.shada，
+-- 需要回滚时把 main.prev.shada 改回 main.shada 即可；另存带时间戳快照 5 份。
+-- =====================================================================
+local uv = vim.uv or vim.loop
+local shada_backed_up = false
+local function backup_shada()
+  if shada_backed_up then
+    return
+  end
+  shada_backed_up = true
+  local dir = vim.fn.stdpath("state") .. "/shada"
+  local src = dir .. "/main.shada"
+  if vim.fn.filereadable(src) == 0 then
+    return
+  end
+  local ok, stats = pcall(uv.fs_stat, src)
+  -- 太小的文件说明本来就没什么内容，别拿它盖掉一份好的备份
+  if not ok or not stats or stats.size < 512 then
+    return
+  end
+
+  pcall(uv.fs_copyfile, src, dir .. "/main.prev.shada")
+
+  local bdir = dir .. "/backup"
+  pcall(vim.fn.mkdir, bdir, "p")
+  local dst = bdir .. "/main-" .. os.date("%Y%m%d-%H%M%S") .. ".shada"
+  if vim.fn.filereadable(dst) == 0 then
+    pcall(uv.fs_copyfile, src, dst)
+  end
+  local snaps = vim.fn.glob(bdir .. "/main-*.shada", false, true)
+  table.sort(snaps)
+  while #snaps > 5 do
+    pcall(vim.fn.delete, table.remove(snaps, 1))
+  end
+end
+
+vim.api.nvim_create_augroup("ShadaBackup", { clear = true })
+-- VimEnter 在 GUI 下必然触发；UIEnter 兜住 headless / 延迟挂 UI 的情况
+vim.api.nvim_create_autocmd({ "VimEnter", "UIEnter" }, {
+  group = "ShadaBackup",
+  callback = backup_shada,
 })
