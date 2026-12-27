@@ -72,22 +72,7 @@ configs.setup {
       },
     },
   },
-  ensure_installed = { -- duplicate above
-    "c",
-    "cpp",
-    "javascript",
-    "typescript",
-    "html",
-    "vue",
-    "tsx",
-    "lua",
-    "vim",
-    "python",
-    "markdown",
-    "css",
-    "yaml",
-    "json",
-    "bash",
-    "fish",
-  },
+  -- 2026-12-27：删掉 ensure_installed 列表（启动自耗 137 ms 的大头）。这 16 个 parser
+  -- 早在 parser/ 目录里装齐了，而该列表会让每次启动都做一遍"装没装/要不要装"的检查。
+  -- 以后真要补 parser，直接 :TSInstall <lang> 即可，不必靠这个列表。
 }

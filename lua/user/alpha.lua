@@ -21,7 +21,10 @@ if vim.fn.has "win32" == 1 then
 end
 
 dashboard.section.buttons.val = {
-  dashboard.button("f", icons.documents.Files .. "   Find file", ":Telescope find_files <CR>"),
+  -- 2026-12-27：f / t 不再直接 :Telescope（那条命令按 cwd 搜，而从任务栏起的
+  -- nvim-qt cwd 是 C:\nvim\bin，于是只列出几个 exe、grep 永远 0 条）。改走
+  -- user/workroot.lua，先算出真实工作根再交给 telescope。
+  dashboard.button("f", icons.documents.Files .. "   Find file", ":lua require('user.workroot').find_files()<CR>"),
   -- dashboard.button("e", icons.ui.NewFile .. "   New file", ":enew <BAR> startinsert <CR>"),
   dashboard.button("e", icons.ui.NewFile .. "   New file", ":enew<CR>"),
   dashboard.button(
@@ -30,7 +33,7 @@ dashboard.section.buttons.val = {
     ":lua require('telescope').extensions.projects.projects()<CR>"
   ),
   dashboard.button("r", icons.ui.History .. "   Recent files", ":Telescope oldfiles <CR>"),
-  dashboard.button("t", icons.ui.List .. "   Find text", ":Telescope live_grep <CR>"),
+  dashboard.button("t", icons.ui.List .. "   Find text", ":lua require('user.workroot').live_grep()<CR>"),
   -- dashboard.button("s", icons.ui.SignIn .. "   Find Session", ":Telescope sessions save_current=false <CR>"),
   dashboard.button("c", icons.ui.Gear .. "   Config", edite_string),
   dashboard.button("q", icons.diagnostics.Error .. "   Quit", ":qa<CR>"),

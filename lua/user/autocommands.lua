@@ -10,9 +10,12 @@
 vim.api.nvim_create_autocmd({ "User" }, {
   pattern = { "AlphaReady" },
   callback = function()
-    vim.cmd [[
-      set laststatus=0 | autocmd BufUnload <buffer> set laststatus=3
-    ]]
+    -- laststatus=0 之后首页没有状态栏行，但 'ruler' 还在，Vim 会把
+    -- "行,列-虚拟列" 和 "Top/Bot/All" 挤到命令行最右端（就是首页右下角
+    -- 那串 "11,24-22  Top"）。首页开的时候顺手关掉 ruler，离开时恢复。
+    vim.o.laststatus = 0
+    vim.o.ruler = false
+    vim.cmd [[ autocmd BufUnload <buffer> set laststatus=3 ruler ]]
   end,
 })
 

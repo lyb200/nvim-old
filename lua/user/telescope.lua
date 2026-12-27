@@ -24,6 +24,10 @@ telescope.setup {
         ["<C-k>"] = actions.move_selection_previous,
 
         ["<C-c>"] = actions.close,
+        -- 2026-12-27：telescope 默认只在**普通模式**把 <esc> 接成 close，插入模式只给 <C-c>。
+        -- 之前全局 i <Esc> 映射又把这层遮住，结果提示窗里按 Esc 只是退回普通模式、关不掉，
+        -- 得再按一次才关。这里显式给插入模式也接上 <esc>，按一下就关，和 <C-c> 一致。
+        ["<esc>"] = actions.close,
 
         ["<Down>"] = actions.move_selection_next,
         ["<Up>"] = actions.move_selection_previous,
@@ -92,12 +96,7 @@ telescope.setup {
     -- builtin picker
   },
   extensions = {
-    media_files = {
-      -- filetypes whitelist
-      -- defaults to {"png", "jpg", "mp4", "webm", "pdf"}
-      filetypes = { "png", "webp", "jpg", "jpeg" },
-      find_cmd = "rg", -- find command (defaults to `fd`)
-    },
+    -- 2026-12-27 清理：media_files 扩展配置随 telescope-media-files 一起删除。
     file_browser = {
       -- theme = "ivy",
       -- require("telescope.themes").get_dropdown {

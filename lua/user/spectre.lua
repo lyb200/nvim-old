@@ -1,8 +1,15 @@
-local status_ok, spectre = pcall(require, "spectre")
-if not status_ok then
-	return
-end
-spectre.setup({
+-- 2026-12-27：启动时不再 require + setup spectre（启动自耗实测 39 ms），
+-- 改成第一次用 <leader>rp / rw / rf 这组时才加载并 setup。
+-- 对外接口：require('user.spectre').open() / .open_visual(opts) / .open_file_search()
+local M = {}
+local ready = false
+
+local function do_setup()
+	local status_ok, spectre = pcall(require, "spectre")
+	if not status_ok then
+		return false
+	end
+	spectre.setup({
 
 	color_devicons = true,
 	highlight = {
@@ -132,4 +139,34 @@ spectre.setup({
 	replace_vim_cmd = "cdo",
 	is_open_target_win = true, --open file on opener window
 	is_insert_mode = false, -- start open panel on is_insert_mode
-})
+	})
+	ready = true
+	return true
+end
+
+local function ensure()
+	if ready then
+		return true
+	end
+	return do_setup()
+end
+
+function M.open()
+	if ensure() then
+		require("spectre").open()
+	end
+end
+
+function M.open_visual(visual_opts)
+	if ensure() then
+		require("spectre").open_visual(visual_opts)
+	end
+end
+
+function M.open_file_search()
+	if ensure() then
+		require("spectre").open_file_search()
+	end
+end
+
+return M

@@ -28,9 +28,5 @@ npairs.setup {
   },
 }
 
-local cmp_autopairs = require "nvim-autopairs.completion.cmp"
-local cmp_status_ok, cmp = pcall(require, "cmp")
-if not cmp_status_ok then
-  return
-end
-cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done { map_char = { tex = "" } })
+-- 2026-12-27（第 3 档）：cmp 改为 InsertEnter 才加载，这里不能再启动期 require "cmp"。
+-- autopairs ↔ cmp 的联动需求挪到 user/cmp.lua 末尾（cmp 加载完 setup 之后接上）。

@@ -205,7 +205,8 @@ local backslash_mappings = {
     ["<C-c>"] = { "In_rename_buf_clear_line" },
     ["<C-u>"] = { "In_rename_buf_undo" },
     ["<C-r>"] = { "In_rename_buf_redo" },
-    ["<C-\\>"] = { "FloatermToggle_&_in_term" },
+    -- 2026-12-27：floaterm 删除后，<C-\> 只剩 toggleterm 的开关
+    ["<C-\\>"] = { "ToggleTerm_&_in_term" },
   },
   a = {
     name = "Just_list_Alt_bindings",
@@ -214,13 +215,11 @@ local backslash_mappings = {
     ["<A-r>"] = { "Ranger_toggle" },
     ["<t_A-r>"] = { "In_term_Ranger_toggle" },
     ["<t_A-s>"] = { "In_term_Ranger_resize" },
-    ["<M-f>"] = { "FloatermNew" },
-    ["<A-d>"] = { "FloatermNext_&_in_term" },
-    ["<A-u>"] = { "FloatermPrev_&_in_term" },
+    -- <M-f> / <A-d> / <A-u>（原 FloatermNew / FloatermNext / FloatermPrev）已随 floaterm 删除
   },
   F = {
     name = "Just_list_F1-F12",
-    ["<F2>"] = { "Rename_in_n_i_mode" },
+    ["<F2>"] = { "Rename_(LSP)_n_i" },
     ["<F4>"] = { "Telescope_resume" },
     ["<F5>"] = { "refresh screen" },
     ["<F6>"] = { "Telescope_commands" },

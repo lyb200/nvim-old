@@ -104,12 +104,26 @@ keymap("i", "<C-u>", "<C-g>u<C-u>", opts)
 keymap("i", "<C-w>", "<C-g>u<C-w>", opts)
 
 -- make :lmap and IM turn off automatically when leaving Insert mode.
-keymap("i", "<Esc>", "<ESC>:set iminsert=0 imsearch=0<CR>", opts)
+-- 2026-12-27：原来是 `keymap("i", "<Esc>", "<ESC>:set iminsert=0 imsearch=0<CR>")`。
+-- 那条全局 i 映射会把插件自己为 <Esc> 定义的行为顶掉：实测 telescope 提示窗里
+-- <Esc> 只剩这条全局映射，按一下只是退出插入模式、关不掉选择器（要好几次才退出），
+-- 而 <C-c> 是 buffer-local 映射，一下就能关。
+-- 改为用 InsertLeave 事件清零，语义等价（离开插入模式时把输入法状态复位），但不再占用 <Esc>。
+vim.api.nvim_create_autocmd("InsertLeave", {
+  group = vim.api.nvim_create_augroup("UserImResetOnInsertLeave", { clear = true }),
+  callback = function()
+    if vim.bo.iminsert ~= 0 then
+      vim.bo.iminsert = 0
+    end
+    if vim.bo.imsearch ~= 0 then
+      vim.bo.imsearch = 0
+    end
+  end,
+})
 
 -- jk 退出插入模式（用惯了，恢复）。
--- 行为与 <Esc> 保持一致：顺手把 iminsert/imsearch 清零，免得下次进插入模式还挂着输入法状态。
--- 代价是中文输入法下拼音里出现 jk 会误退出，自己权衡。
-keymap("i", "jk", "<ESC>:set iminsert=0 imsearch=0<CR>", opts)
+-- 中文输入法下拼音里出现 jk 会误退出，自己权衡。复位同样由上面的 InsertLeave 负责。
+keymap("i", "jk", "<Esc>", opts)
 
 -- Normal --
 -- Better window navigation
@@ -124,9 +138,13 @@ keymap("n", "<C-Down>", ":resize -2<CR>", opts)
 keymap("n", "<C-Left>", ":vertical resize -2<CR>", opts)
 keymap("n", "<C-Right>", ":vertical resize +2<CR>", opts)
 
--- Naviagate buffers
+-- Navigate buffers
 keymap("n", "<S-l>", ":bnext<CR>", opts)
 keymap("n", "<S-h>", ":bprevious<CR>", opts)
+
+-- 2026-12-27：renamer.nvim 已删，<F2> 改接 LSP 原生重命名（行为不变，少一个插件）
+keymap("n", "<F2>", "<cmd>lua vim.lsp.buf.rename()<cr>", opts)
+keymap("i", "<F2>", "<cmd>lua vim.lsp.buf.rename()<cr>", opts)
 
 -- Move text up and down enter insert_mode
 keymap("n", "<A-j>", "<Esc>:move .+1<CR>==gi", opts)
@@ -134,7 +152,7 @@ keymap("n", "<A-k>", "<Esc>:move .-2<CR>==gi", opts)
 
 -- Insert --
 -- 原 jk 快速退出插入模式已移除：中文输入法下敲 jk 拼音会误触发。
--- 退出插入模式请用 <Esc>（已配合关闭 iminsert）。
+-- 退出插入模式请用 <Esc>（iminsert/imsearch 由上面的 InsertLeave autocmd 复位，不再靠映射）。
 
 -- Visual --
 -- Stay in indent mode
@@ -184,7 +202,7 @@ keymap("v", "//", [[y/\V<C-R>=escape(@",'/\')<CR><CR>]], opts)
 keymap(
   "n",
   "<C-p>",
-  "<cmd>lua require('telescope.builtin').find_files(require('telescope.themes').get_dropdown{previewer = false })<cr>",
+  "<cmd>lua require('user.workroot').find_files_dropdown()<cr>",
   opts
 )
 keymap("n", "<C-t>", "<cmd>lua vim.lsp.buf.document_symbol()<cr>", opts)

@@ -123,7 +123,8 @@ local mappings = {
   ["c"] = { "<cmd>Bdelete!<CR>", "Close Buffer" },
   ["D"] = { "<cmd>lua vim.cmd('cd ' .. vim.fn.fnameescape(vim.fn.expand('%:p:h')))<cr>", "Cd to file dir" },
   ["P"] = { "<cmd>lua require('telescope').extensions.projects.projects()<cr>", "Projects" },
-  ["R"] = { '<cmd>lua require("renamer").rename()<cr>', "Rename" },
+  -- 2026-12-27：renamer.nvim 已删，R 改接 LSP 原生重命名（lua_ls 等服务器支持时可用）
+  ["R"] = { "<cmd>lua vim.lsp.buf.rename()<cr>", "Rename (LSP)" },
   ["z"] = { "<cmd>ZenMode<cr>", "Zen" },
   ["gy"] = "Gitlinker",
 
@@ -138,11 +139,12 @@ local mappings = {
 
   r = {
     name = "Replace rename Run",
-    p = { "<cmd>lua require('spectre').open()<cr>", "Replace" },
-    w = { "<cmd>lua require('spectre').open_visual({select_word=true})<cr>", "Replace Word" },
-    f = { "<cmd>lua require('spectre').open_file_search()<cr>", "Replace Buffer" },
+    p = { "<cmd>lua require('user.spectre').open()<cr>", "Replace" },
+    w = { "<cmd>lua require('user.spectre').open_visual({select_word=true})<cr>", "Replace Word" },
+    f = { "<cmd>lua require('user.spectre').open_file_search()<cr>", "Replace Buffer" },
     u = { "<cmd>lua require('user.functions').CompileRunGcc()<CR>", "run code" },
-    n = { "<cmd>lua require('renamer').rename({empty = true})<cr>", "Rename" },
+    -- 2026-12-27：renamer 删除后 rn 改接 LSP 原生重命名
+    n = { "<cmd>lua vim.lsp.buf.rename()<cr>", "Rename (LSP)" },
     s = { "<cmd>RunSnip<cr>", "Run Selection" },
     S = { "<cmd>RunSnip<cr>", "Run File" },
     v = { "<cmd>LivePreview<cr>", "Preview HTML/CSS" },
@@ -158,7 +160,7 @@ local mappings = {
     },
     t = { "<cmd>Telescope live_grep theme=ivy<cr>", "Find Text" },
     h = { "<cmd>Telescope help_tags<cr>", "Help" },
-    i = { "<cmd>lua require('telescope').extensions.media_files.media_files()<cr>", "Media" },
+    -- i = media_files 已随插件删除（2026-12-27）
     l = { "<cmd>Telescope resume<cr>", "Last Search" },
     M = { "<cmd>Telescope man_pages<cr>", "Man Pages" },
     r = { "<cmd>Telescope oldfiles<cr>", "Recent File" },
@@ -171,10 +173,8 @@ local mappings = {
   g = {
     name = "Git",
     -- g = { "<cmd>lua _LAZYGIT_TOGGLE()<CR>", "Lazygit" },
-    g = {
-      ":FloatermNew --width=0.8 --height=0.96 --wintype=float --name=lazygit --position=center --autoclose=1 lazygit<CR>",
-      "Lazygit",
-    },
+    -- 2026-12-27：floaterm 删除，lazygit 改用 user/toggleterm.lua 里已有的 _LAZYGIT_TOGGLE
+    g = { "<cmd>lua _LAZYGIT_TOGGLE()<cr>", "Lazygit" },
     j = { "<cmd>lua require 'gitsigns'.next_hunk()<cr>", "Next Hunk" },
     k = { "<cmd>lua require 'gitsigns'.prev_hunk()<cr>", "Prev Hunk" },
     l = { "<cmd>GitBlameToggle<cr>", "Blame" },
@@ -243,52 +243,15 @@ local mappings = {
     -- ["2"] = { ":2ToggleTerm<cr>", "2" },
     -- ["3"] = { ":3ToggleTerm<cr>", "3" },
     -- ["4"] = { ":4ToggleTerm<cr>", "4" },
-    -- n = { "<cmd>lua _NODE_TOGGLE()<cr>", "Node" },
-    -- u = { "<cmd>lua _NCDU_TOGGLE()<cr>", "NCDU" },
-    -- t = { "<cmd>lua _HTOP_TOGGLE()<cr>", "Htop" },
-    -- p = { "<cmd>lua _PYTHON_TOGGLE()<cr>", "Python" },
-    -- f = { "<cmd>ToggleTerm direction=float<cr>", "Float" },
-    -- h = { "<cmd>ToggleTerm size=10 direction=horizontal<cr>", "Horizontal" },
-    -- v = { "<cmd>ToggleTerm size=80 direction=vertical<cr>", "Vertical" },
-
-    -- If wintype is split/vsplit:
-    ------ 'leftabove', 'aboveleft', 'rightbelow', 'belowright', 'topleft', 'botright'. Default: 'botright'.
-    -- If wintype is float:
-    ------ 'top', 'bottom', 'left', 'right', 'topleft', 'topright', 'bottomleft', 'bottomright', 'center',
-    ------ 'auto'(at the cursor place). Default: 'center'
-    n = {
-      -- ":FloatermNew --width=0.8 --height=0.8 --wintype=float --name=Node --position=center --autoclose=1 node<CR>",
-      "Node",
-    },
-    u = {
-      -- ":FloatermNew --width=0.8 --height=0.8 --wintype=float --name=NCDU --position=center --autoclose=1 ncdu<CR>",
-      "NCDU",
-    },
-    p = {
-      -- ":FloatermNew --width=0.8 --height=0.8 --wintype=float --name=Python --position=center --autoclose=1 python<CR>",
-      "Python",
-    },
-    t = {
-      -- ":FloatermNew --width=0.8 --height=0.9 --wintype=float --name=Htop --position=center --autoclose=1 htop<CR>",
-      "Htop",
-    },
-    c = {
-      -- ":FloatermNew --width=0.8 --height=0.8 --wintype=float --name=Float --position=center --autoclose=1<CR>",
-      "FloatermNew",
-    },
-    T = {
-      -- ":FloatermToggle --width=0.8 --height=0.8 --wintype=float --name=Float --position=center --autoclose=1<CR>",
-      -- ":FloatermToggle --autoclose=1<CR>",
-      "Toggle|<M-f>",
-    },
-    h = {
-      -- ":FloatermNew --width=0.4 --height=0.4 --wintype=split --name=Horizontal --position=botright --autoclose=1<CR>",
-      "Horizontal",
-    },
-    v = {
-      -- ":FloatermNew --width=0.4 --height=0.4 --wintype=vsplit --name=Vertical --position=botright --autoclose=1<CR>",
-      "Vertical",
-    },
+    -- 2026-12-27：floaterm 删除后，原来那些 FloatermNew 占位标签一并清掉，
+    -- 下面保留的都是 toggleterm 的可用映射（_NODE_TOGGLE 等定义在 user/toggleterm.lua）。
+    n = { "<cmd>lua _NODE_TOGGLE()<cr>", "Node" },
+    u = { "<cmd>lua _NCDU_TOGGLE()<cr>", "NCDU" },
+    t = { "<cmd>lua _HTOP_TOGGLE()<cr>", "Htop" },
+    p = { "<cmd>lua _PYTHON_TOGGLE()<cr>", "Python" },
+    f = { "<cmd>ToggleTerm direction=float<cr>", "Float" },
+    h = { "<cmd>ToggleTerm size=10 direction=horizontal<cr>", "Horizontal" },
+    v = { "<cmd>ToggleTerm size=80 direction=vertical<cr>", "Vertical" },
   },
 
   T = {

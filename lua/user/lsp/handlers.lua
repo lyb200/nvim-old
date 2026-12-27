@@ -90,21 +90,18 @@ M.on_attach = function(client, bufnr)
   -- vim.notify(client.name .. " starting...")
   -- TODO: refactor this into a method that checks if string in list
 
-  if client.name == "jdt.ls" then
-    require("jdtls").setup_dap { hotcodereplace = "auto" }
-    require("jdtls.dap").setup_dap_main_class_configs()
-    M.capabilities.textDocument.completion.completionItem.snippetSupport = false
-    vim.lsp.codelens.refresh()
-  else
-    local status_cmp_ok, cmp_nvim_lsp = pcall(require, "cmp_nvim_lsp")
-    if not status_cmp_ok then
-      return
-    end
-
-    M.capabilities.textDocument.completion.completionItem.snippetSupport = true
-    -- M.capabilities = cmp_nvim_lsp.update_capabilities(M.capabilities)
-    M.capabilities = cmp_nvim_lsp.default_capabilities(M.capabilities)
+  -- 2026-12-27 按用户要求删除 nvim-jdtls：原先这里有一条
+  -- `if client.name == "jdt.ls" then require("jdtls") ...` 的 Java 分支，
+  -- 但插件早在 plugins.lua 里就被注释掉了，分支实际是死代码（一旦有 Java LSP
+  -- attach 反而会报 module 'jdtls' not found），故整段移除，只保留通用分支。
+  local status_cmp_ok, cmp_nvim_lsp = pcall(require, "cmp_nvim_lsp")
+  if not status_cmp_ok then
+    return
   end
+
+  M.capabilities.textDocument.completion.completionItem.snippetSupport = true
+  -- M.capabilities = cmp_nvim_lsp.update_capabilities(M.capabilities)
+  M.capabilities = cmp_nvim_lsp.default_capabilities(M.capabilities)
 
   lsp_keymaps(bufnr)
   lsp_highlight_document(client)

@@ -92,22 +92,19 @@ cmp.setup {
         -- emoji = "[Emoji]",
 
         nvim_lsp = "",
-        nvim_lua = "",
         luasnip = "",
         buffer = "",
         path = "",
-        emoji = "",
       })[entry.source.name]
       return vim_item
     end,
   },
+  -- 2026-12-27：nvim_lua（cmp-nvim-lua）、emoji（cmp-emoji）来源已随插件删除
   sources = {
     { name = "nvim_lsp" },
-    { name = "nvim_lua" },
     { name = "luasnip" },
     { name = "buffer" },
     { name = "path" },
-    { name = "emoji" },
   },
   confirm_opts = {
     behavior = cmp.ConfirmBehavior.Replace,
@@ -130,3 +127,21 @@ cmp.setup {
     -- native_menu = false,
   },
 }
+
+-- 2026-12-27（第 3 档）：从 user/autopairs.lua 挪过来的 autopairs ↔ cmp 联动。
+-- 原来在启动期 require，cmp 变懒加载后必须等 cmp 真正 setup 完再接。
+local cmp_autopairs_ok, cmp_autopairs = pcall(require, "nvim-autopairs.completion.cmp")
+if cmp_autopairs_ok then
+  cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done { map_char = { tex = "" } })
+end
+
+-- 2026-12-27（第 3 档）：五个补全源（cmp-buffer / cmp-path / cmp-cmdline / cmp_luasnip /
+-- cmp-nvim-lsp）在 plugins.lua 里是纯 opt，没有自己的加载触发，由这里统一装上。
+-- 顺序在这里写死，cmp 一定先就绪，源的 after/plugin 里 require('cmp') 才拿得到。
+if _G.packer_plugins then
+  require("packer.load")(
+    { "cmp-buffer", "cmp-path", "cmp-cmdline", "cmp_luasnip", "cmp-nvim-lsp" },
+    {},
+    _G.packer_plugins
+  )
+end

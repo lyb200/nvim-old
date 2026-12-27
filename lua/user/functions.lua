@@ -114,8 +114,15 @@ function M.smart_quit()
   end
 end
 
+-- 2026-12-27：vim-floaterm 已删，改为用 toggleterm 的 :TermExec 在下方分屏里跑命令
+local function run_in_term(cmd)
+  vim.cmd(("TermExec cmd='%s' size=15 direction=horizontal"):format(cmd))
+end
+
 M.CompileRunGcc = function()
   local filetype = vim.bo.filetype
+  local fname = vim.fn.expand "%"
+  local stem = vim.fn.expand "%:r"
 
   vim.cmd [[ exec "w" ]]
 
@@ -124,14 +131,14 @@ M.CompileRunGcc = function()
     vim.cmd [[ exec "!time ./%<" ]]
   elseif filetype == "cpp" then
     vim.cmd [[exec "!g++ -std=c++11 % -Wall -o %<" ]]
-    vim.cmd [[ FloatermNew --height=0.4 --wintype=split --position=botright ./%< ]]
+    run_in_term(stem)
   elseif filetype == "java" then
     vim.cmd [[ exec "!javac %" ]]
     vim.cmd [[exec "!time java %<" ]]
   elseif filetype == "sh" then
     vim.cmd [[ !time bash % ]]
   elseif filetype == "python" then
-    vim.cmd [[ FloatermNew --height=0.4 --wintype=split --position=botright python % ]]
+    run_in_term("python " .. fname)
   elseif filetype == "html" then
     vim.cmd [[silent! exec "!" . g:mkdp_browser . " % &" ]]
   elseif filetype == "markdown" then
@@ -148,13 +155,11 @@ M.CompileRunGcc = function()
       silent! exec "CocCommand flutter.dev.openDevLog"
     ]]
   elseif filetype == "javascript" then
-    vim.cmd [[
-      FloatermNew --height=0.4 --wintype=split --position=botright export DEBUG="INFO,ERROR,WARNING"; node --trace-warnings .
-    ]]
+    run_in_term('export DEBUG="INFO,ERROR,WARNING"; node --trace-warnings .')
   elseif filetype == "go" then
-    vim.cmd [[ FloatermNew --height=0.4 --wintype=split --position=botright go run . ]]
+    run_in_term "go run ."
   elseif filetype == "lua" then
-    vim.cmd [[ FloatermNew --height=0.4 --wintype=split --position=botright lua % ]]
+    run_in_term("lua " .. fname)
   end
 end
 
