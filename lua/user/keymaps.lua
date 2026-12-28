@@ -248,6 +248,12 @@ vim.keymap.set("n", "<space>D", function()
   vim.api.nvim_echo({ { "cwd -> " .. vim.fn.getcwd() } }, false, {})
 end, { noremap = true, silent = true, desc = "跳到当前文件目录" })
 
+-- 启动耗时可视化：\m 打开 :StartupTime 的耗时拆解屏
+-- 插件声明在 plugins.lua（dstein64/vim-startuptime，cmd 懒加载）；
+-- 用反斜杠前缀而不是 <space>m，因为 <space>m 已是 markdown 分组
+-- （<space>mr / <space>mx），不能再占。
+keymap("n", "\\m", "<cmd>StartupTime<cr>", opts)
+
 -- Markdown 列表：重排编号 / 切换勾选框（visual 下作用于选区）
 keymap("n", "<space>mr", "<cmd>MdRenumberList<cr>", opts)
 keymap("x", "<space>mr", ":<C-u>MdRenumberList<cr>", opts)
