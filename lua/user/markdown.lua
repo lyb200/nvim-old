@@ -18,6 +18,10 @@ vim.g.mkdp_preview_options = {
   disable_filename = 0,
 }
 
+-- 正文拉丁字母换 Tahoma 的规则放在 css/markdown-extra.css 里（由
+-- plugin/zz_mkdp_fix.lua 在启动时与插件内置样式拼成一份交给 mkdp），
+-- 这里不再另起一套机制。
+
 --
 -- markdown 语法性能
 --

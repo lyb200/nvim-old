@@ -24,3 +24,15 @@
   line-break: strict;          /* 标点不出现在行首（避免"。"顶格） */
   text-rendering: optimizeLegibility;
 }
+
+/* 拉丁字母换 Tahoma（2026-12-28）
+   起因：医案里的「红白 I 细胞 +」，编辑器里认得清，浏览器预览里那个大写 I
+   看着像数字 1。根因是插件内置样式给的字体栈（Helvetica Neue / Helvetica /
+   Segoe UI 一路无衬线）：无衬线大写 I 只剩一根竖杆，与数字 1、小写 l 几乎
+   同形；而编辑器用的 Agave 等宽字体 I 带上下横衬，所以在 nvim 里不会认错。
+   Tahoma 的 I 带明确横衬，字宽也接近 Segoe UI，中文照旧落微软雅黑，整页
+   观感基本不变。只覆盖 .markdown-body（内置样式里唯一一处正文 font-family），
+   pre / code 仍用它们自己的等宽字体。想回退：删掉这段即可。 */
+.markdown-body {
+  font-family: Tahoma, "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
