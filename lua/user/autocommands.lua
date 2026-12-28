@@ -246,6 +246,8 @@ vim.api.nvim_create_autocmd({ "BufReadPost" }, {
     local size = vim.fn.getfsize(name)
     local lines = vim.api.nvim_buf_line_count(args.buf)
     if size > BIG_SIZE or lines > BIG_LINES then
+      -- 2026-12-28：打上标志，供 user.markdown-list 自动重排模块跳过大文件
+      vim.b[args.buf].big_file = true
       -- 每条单独容错，避免一条失败导致后面的设置被跳过
       -- 2026-12-27 按用户要求：undo 与折叠不再关闭，只关真正昂贵的项
       pcall(vim.api.nvim_buf_set_option, args.buf, "undofile", true)

@@ -94,14 +94,17 @@ M.on_attach = function(client, bufnr)
   -- `if client.name == "jdt.ls" then require("jdtls") ...` 的 Java 分支，
   -- 但插件早在 plugins.lua 里就被注释掉了，分支实际是死代码（一旦有 Java LSP
   -- attach 反而会报 module 'jdtls' not found），故整段移除，只保留通用分支。
-  local status_cmp_ok, cmp_nvim_lsp = pcall(require, "cmp_nvim_lsp")
-  if not status_cmp_ok then
-    return
-  end
 
-  M.capabilities.textDocument.completion.completionItem.snippetSupport = true
-  -- M.capabilities = cmp_nvim_lsp.update_capabilities(M.capabilities)
-  M.capabilities = cmp_nvim_lsp.default_capabilities(M.capabilities)
+  -- 2026-12-28（三块懒加载）：cmp_nvim_lsp 随 cmp 在 InsertEnter 才装载，
+  -- LSP 可能先于它 attach（打开代码文件还没进插入模式）。原来 pcall 失败就
+  -- 整段 return，会连带丢掉 lsp_keymaps / illuminate——改为 capabilities 更新
+  -- 仅在 cmp_nvim_lsp 就绪时做，键位与文档高亮无条件执行。
+  local status_cmp_ok, cmp_nvim_lsp = pcall(require, "cmp_nvim_lsp")
+  if status_cmp_ok then
+    M.capabilities.textDocument.completion.completionItem.snippetSupport = true
+    -- M.capabilities = cmp_nvim_lsp.update_capabilities(M.capabilities)
+    M.capabilities = cmp_nvim_lsp.default_capabilities(M.capabilities)
+  end
 
   lsp_keymaps(bufnr)
   lsp_highlight_document(client)

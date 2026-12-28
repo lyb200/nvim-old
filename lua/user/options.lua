@@ -111,7 +111,9 @@ end
 -- 注意：变量名是 loaded_netrwPlugin，之前误写成 loade_ 导致插件仍被加载
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
-opt.fillchars.eob=" "
+-- fillchars 必须走 vim.o 整体字符串：vim.opt.fillchars.eob=" " 会被静默丢弃
+-- （新版 0.13 实测过的坑，0.9 同样），缓冲末尾的 ~ 一直可见。2026-12-28 移植修复。
+vim.o.fillchars = "eob: "
 
 -- Don't pass message to ins-completion-menu
 opt.shortmess:append "c"
@@ -123,6 +125,9 @@ opt.diffopt:append "vertical"                     -- show diffs side by side
 opt.matchpairs:append "<:>,«:»"
 -- 中文成对符号，让 % 也能在成对的中文符号间跳转
 opt.matchpairs:append { "“:”", "‘:’", "「:」", "『:』", "《:》", "【:】", "（:）" }
+-- 2026-12-28 从新版移植：带圈数字 ①-⑳ 按全角 2 格计宽，
+-- 避免全角字形被按 1 格裁切/与后字重叠（0.9 已具备 setcellwidths，探针确认）。
+pcall(vim.fn.setcellwidths, { { 0x2460, 0x2473, 2 } })
 opt.errorformat:append "%f:%l:%c%p%m"
 
 vim.filetype.add({

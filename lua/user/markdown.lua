@@ -36,6 +36,17 @@ vim.g.bullets_enabled_file_types = {
   "gitcommit",
   "scratch",
 }
+-- 2026-12-28 从新版移植的 bullets 参数（与 D:\neovim plugins/markdown.lua 一致）：
+vim.g.bullets_checkbox_markers = " .ox"     -- 勾选框三态：空 / 进行中(x) / 完成(o)
+vim.g.bullets_outline_levels = { "num", "abc", "num", "abc" } -- 嵌套层级编号样式
+vim.g.bullets_line_spacing = 2              -- 条目之间空一行（配合自动重排模块允许单空行）
+vim.g.bullets_renumber_on_change = 0        -- 重排交给 user.markdown-list 自动模块，避免两套逻辑打架
+
+-- 2026-12-28 从新版移植的 vim-table-mode 参数：
+vim.g.table_mode_corner = "|"               -- markdown 表格角用 |
+-- 两个开关都要关才释放默认 <Leader>tt / <Leader>T 映射（新版实测）
+vim.g.table_mode_disable_mappings = 1
+vim.g.table_mode_disable_tableize_mappings = 1
 -- 启用或禁用默认的key mapping
 -- let g:bullets_set_mappings = 0 " default = 1
 -- Add a leader key before default mappings:
