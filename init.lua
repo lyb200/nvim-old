@@ -7,12 +7,27 @@ require "user.colorscheme"
 -- require "user.lsp"        -- 2026-12-28 三块懒加载：改 packer event=BufReadPre/BufNewFile，config 在 plugins.lua
 -- require "user.telescope"  -- 2026-12-27 第 3 档：改 packer module 懒加载，config 在 plugins.lua
 -- require "user.treesitter" -- 2026-12-28 三块懒加载：改 packer event=BufReadPre/BufNewFile，config 在 plugins.lua
-require "user.autopairs"
+-- 2026-12-30 启动优化（可回退）：设 vim.g.loomy_fast_boot = false 可恢复原同步加载
+if vim.g.loomy_fast_boot == false then
+  require "user.autopairs"
+else
+  vim.api.nvim_create_autocmd("InsertEnter", {
+    once = true,
+    callback = function() require "user.autopairs" end,
+  })
+end
 require "user.cnpairs" -- 中文双引号/括号等自动配对
 require "user.comment"
 -- require "user.nvim-tree"   -- 已改为 packer cmd 懒加载，首次 NvimTreeToggle 时加载
 require "user.bufferline"
-require "user.lualine"
+if vim.g.loomy_fast_boot == false then
+  require "user.lualine"
+else
+  vim.api.nvim_create_autocmd("UIEnter", {
+    once = true,
+    callback = function() require "user.lualine" end,
+  })
+end
 require "user.project"
 -- require "user.indentline"   -- 2026-12-27 改为 packer 按 ft 懒加载，config 在 plugins.lua 里
 require "user.workroot" -- 首页 f/t 与 <C-p> 的搜索起点（cwd 会被启动器带到程序目录）
@@ -32,11 +47,33 @@ require "user.bookmark"
 -- require "user.symbol-outline" -- 2026-12-28：改 packer cmd 触发，config 在 plugins.lua
 -- require "user.gitsigns"   -- 已改为 packer event 懒加载（BufReadPre）
 require "user.git-blame"
-require "user.gitlinker"
+if vim.g.loomy_fast_boot == false then
+  require "user.gitlinker"
+else
+  vim.defer_fn(function() require "user.gitlinker" end, 0)
+end
 -- require "user.session-manager"
 -- require "user.surround"
 -- use plugin tpope/vim-surround
-require "user.notify"
+if vim.g.loomy_fast_boot == false then
+  require "user.notify"
+else
+  -- 首次 vim.notify 时才 setup notify，保留启动期通知不丢失
+  local pending = {}
+  local original_notify = vim.notify
+  vim.notify = function(msg, level, opts)
+    local ok = pcall(require, "user.notify")
+    if ok then
+      for _, item in ipairs(pending) do
+        vim.notify(item[1], item[2], item[3])
+      end
+      pending = {}
+      return vim.notify(msg, level, opts)
+    end
+    vim.notify = original_notify
+    return original_notify(msg, level, opts)
+  end
+end
 -- require "user.ts-context" -- 2026-12-28：随 nvim-treesitter 懒加载，config 在 plugins.lua
 require "user.highlightedyank" -- yank 时闪一下高亮（300ms），见该文件注释
 -- require "user.registers"   -- 2026-12-27 删除 registers.nvim
@@ -66,3 +103,8 @@ require "user.whichkey_other"
 -- markdown_filetype_imap
 -- require "user.markdown_insert_map"
 require "user.whichkey_comma"
+
+-- 2026-12-30 启动优化：首屏后触发 VeryLazy（驱动 packer 的 vim-illuminate 懒加载）
+vim.defer_fn(function()
+  vim.api.nvim_exec_autocmds("User", { pattern = "VeryLazy" })
+end, 0)

@@ -259,7 +259,8 @@ return packer.startup(function(use)
   }
   -- 2026-12-27 清理：github/copilot.vim 已移除（AI 补全在本机是启动耗时第一大项，
   -- 且常与中文笔记输入冲突）。user/copilot.lua 一并删除。
-  use "RRethy/vim-illuminate"
+  -- 2026-12-30 启动优化：从 start 改 opt + VeryLazy，保留全部功能，消除启动期 ~23ms sourcing
+  use { "RRethy/vim-illuminate", opt = true, event = "User VeryLazy " }
 
   -- Telescope
   -- 2026-12-27（第 3 档）：telescope 改成"首次 require('telescope…') 才加载"。
