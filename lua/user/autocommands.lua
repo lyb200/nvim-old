@@ -264,6 +264,17 @@ vim.api.nvim_create_autocmd({ "BufReadPost" }, {
   end,
 })
 
+-- 2026-12-30 引用块整行都要是引用色：synmaxcol 卡在 500 时，第 501 个字节以后不做语法，
+-- 长引用（病历原文一条就 1100 字节量级，实测最长引用行 1118）后半段会掉回正文色，
+-- 一条引用看起来半灰半白。markdown 单独放到 20000，比实测最长行（1635）大一个数量级，
+-- 又留了上限；其他文件类型仍用全局的 500。
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "markdown", "markdown.pandoc" },
+  callback = function(args)
+    pcall(vim.api.nvim_buf_set_option, args.buf, "synmaxcol", 20000)
+  end,
+})
+
 -- =====================================================================
 -- shada 备份（2026-12-27 从新版 D:\neovim 移植）
 --
