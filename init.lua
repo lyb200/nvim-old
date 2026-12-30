@@ -7,8 +7,9 @@ require "user.colorscheme"
 -- require "user.lsp"        -- 2026-12-28 三块懒加载：改 packer event=BufReadPre/BufNewFile，config 在 plugins.lua
 -- require "user.telescope"  -- 2026-12-27 第 3 档：改 packer module 懒加载，config 在 plugins.lua
 -- require "user.treesitter" -- 2026-12-28 三块懒加载：改 packer event=BufReadPre/BufNewFile，config 在 plugins.lua
--- 2026-12-30 启动优化（可回退）：设 vim.g.loomy_fast_boot = false 可恢复原同步加载
-if vim.g.loomy_fast_boot == false then
+-- 2026-12-30 启动优化（可回退）：设 vim.g.loomy_fast_boot = false 或 0 可恢复原同步加载
+-- （Lua false 与 Vimscript 数字 0 均识别；对应 lua vim.g.loomy_fast_boot=false / let g:loomy_fast_boot=0）
+if vim.g.loomy_fast_boot == false or vim.g.loomy_fast_boot == 0 then
   require "user.autopairs"
 else
   vim.api.nvim_create_autocmd("InsertEnter", {
@@ -20,7 +21,7 @@ require "user.cnpairs" -- 中文双引号/括号等自动配对
 require "user.comment"
 -- require "user.nvim-tree"   -- 已改为 packer cmd 懒加载，首次 NvimTreeToggle 时加载
 require "user.bufferline"
-if vim.g.loomy_fast_boot == false then
+if vim.g.loomy_fast_boot == false or vim.g.loomy_fast_boot == 0 then
   require "user.lualine"
 else
   vim.api.nvim_create_autocmd("UIEnter", {
@@ -47,7 +48,7 @@ require "user.bookmark"
 -- require "user.symbol-outline" -- 2026-12-28：改 packer cmd 触发，config 在 plugins.lua
 -- require "user.gitsigns"   -- 已改为 packer event 懒加载（BufReadPre）
 require "user.git-blame"
-if vim.g.loomy_fast_boot == false then
+if vim.g.loomy_fast_boot == false or vim.g.loomy_fast_boot == 0 then
   require "user.gitlinker"
 else
   vim.defer_fn(function() require "user.gitlinker" end, 0)
@@ -55,23 +56,16 @@ end
 -- require "user.session-manager"
 -- require "user.surround"
 -- use plugin tpope/vim-surround
-if vim.g.loomy_fast_boot == false then
+if vim.g.loomy_fast_boot == false or vim.g.loomy_fast_boot == 0 then
   require "user.notify"
 else
-  -- 首次 vim.notify 时才 setup notify，保留启动期通知不丢失
-  local pending = {}
+  -- 首次 vim.notify 时才 setup notify，启动期通知不丢失；
+  -- 先还原原函数再 require，避免 require 失败或模块未替换 vim.notify 时递归。
   local original_notify = vim.notify
   vim.notify = function(msg, level, opts)
-    local ok = pcall(require, "user.notify")
-    if ok then
-      for _, item in ipairs(pending) do
-        vim.notify(item[1], item[2], item[3])
-      end
-      pending = {}
-      return vim.notify(msg, level, opts)
-    end
     vim.notify = original_notify
-    return original_notify(msg, level, opts)
+    pcall(require, "user.notify")
+    return vim.notify(msg, level, opts)
   end
 end
 -- require "user.ts-context" -- 2026-12-28：随 nvim-treesitter 懒加载，config 在 plugins.lua
@@ -105,6 +99,28 @@ require "user.whichkey_other"
 require "user.whichkey_comma"
 
 -- 2026-12-30 启动优化：首屏后触发 VeryLazy（驱动 packer 的 vim-illuminate 懒加载）
-vim.defer_fn(function()
-  vim.api.nvim_exec_autocmds("User", { pattern = "VeryLazy" })
-end, 0)
+-- 以 UIEnter 为基准延后 80 ms，确保 illuminate 的 sourcing 不占首屏；
+-- headless 无 UIEnter，则由 VimEnter 兜底，避免脚本化场景完全不触发。
+local ui_entered = false
+local function fire_very_lazy()
+  vim.defer_fn(function()
+    vim.api.nvim_exec_autocmds("User", { pattern = "VeryLazy" })
+  end, 80)
+end
+vim.api.nvim_create_autocmd("UIEnter", {
+  once = true,
+  callback = function()
+    ui_entered = true
+    fire_very_lazy()
+  end,
+})
+vim.api.nvim_create_autocmd("VimEnter", {
+  once = true,
+  callback = function()
+    vim.defer_fn(function()
+      if not ui_entered then
+        fire_very_lazy()
+      end
+    end, 0)
+  end,
+})

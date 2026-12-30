@@ -113,7 +113,9 @@ vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 -- fillchars 必须走 vim.o 整体字符串：vim.opt.fillchars.eob=" " 会被静默丢弃
 -- （新版 0.13 实测过的坑，0.9 同样），缓冲末尾的 ~ 一直可见。2026-12-28 移植修复。
-vim.o.fillchars = "eob: "
+-- 2026-12-30：lastline 由默认 '@' 改为空格，真正去掉窗口末行截断的 "@@@"；
+-- 折行末双宽字溢出的 '>' 属 drawline.c 硬编码，由 colorscheme.lua 将 NonText 融背景处理。
+vim.o.fillchars = "eob: ,lastline: "
 
 -- Don't pass message to ins-completion-menu
 opt.shortmess:append "c"
