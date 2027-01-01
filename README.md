@@ -25,11 +25,18 @@
 
 | 方式 | 入口 | 说明 |
 |---|---|---|
-| GUI（推荐，任务栏固定项） | `C:\nvim\nvim-old.exe`（配套源码 `C:\nvim\nvim-old.cs`） | 单实例：先用 WMI 读进程命令行，找 `--nvim` 指向 `C:\nvim\bin\nvim.exe` 的 nvim-qt 窗口，有就只置前、没有才冷启动；聚焦日志写 `C:\nvim\focus.log` |
+| GUI（桌面快捷方式，带单实例聚焦） | `C:\nvim\nvim-old.exe`（配套源码 `C:\nvim\nvim-old.cs`） | 单实例：先用 WMI 读进程命令行，找 `--nvim` 指向 `C:\nvim\bin\nvim.exe` 的 nvim-qt 窗口，有就只置前、没有才冷启动；聚焦日志写 `C:\nvim\focus.log`。**任务栏固定项不用它**，原因见下面「任务栏固定项」 |
+| GUI（任务栏固定项） | `C:\nvim\bin\nvim-qt.exe`，无参数 | 裸启动即可：全局 `XDG_*` 已撤，nvim-qt 按默认路径读本目录配置。固定项必须直指窗口程序，否则任务栏会把「固定项」和「运行窗口」当成两个应用，各占一个图标 |
 | GUI（旧式兜底） | `C:\nvim\start-nvim-old.vbs` | wscript 宿主，无控制台闪窗；先删掉进程里 5 个 `XDG_*`，把 `C:\nvim\bin` 前置到 PATH，再 `nvim-qt.exe --nvim C:\nvim\bin\nvim.exe` |
 | 终端 | 先清 `XDG_*`，再 `& C:\nvim\bin\nvim.exe` | 见下条隔离要点，否则会读到新版配置 |
 
 **与新版隔离的关键**：新版启动器会把 `XDG_CONFIG_HOME` 等指向 `D:\neovim`，0.13 内核读那里。旧版必须把这 5 个变量（`CONFIG/DATA/STATE/CACHE_HOME` + `RUNTIME_DIR`）**在子进程里删掉**，0.9 才会走 `%LOCALAPPDATA%` 下的默认路径。混用一次会看到新版配置的"需要 Neovim 0.10"红字守卫。
+
+**坑（2027-01-01 上午遇到，当日已根治，作者：豆包）**：曾出现点任务栏固定项就弹"需要 Neovim 0.10 以上，当前版本是 0.9.0"的红字。原因是当时用户级环境变量里持久留着 5 个指向 `D:\neovim` 的 `XDG_*`，而固定项只指向裸 `C:\nvim\bin\nvim-qt.exe`（不带 `--nvim`、也不清变量），0.9 内核就去加载新版配置。**根治办法是把那 5 个持久变量撤掉**（系统级本来就为空），此后裸 `nvim-qt.exe` 自己就落到本目录配置，不再需要靠启动器清变量。
+
+**任务栏固定项（2027-01-01 17:30 定案，作者：豆包）**：固定项改回直指裸 `C:\nvim\bin\nvim-qt.exe`。因为 Windows 的任务栏分组只看“窗口进程来自哪个 exe”，固定项指向 `nvim-old.exe` 这种包装就会出现“固定项一个图标 + 运行窗口一个图标”的重复（本机实测两版各多一个，共四个图标；给固定项写 `System.AppUserModel.ID` 也合不过来）。代价是失去自定义的单实例聚焦，替代为 Windows 原生行为：应用在运行时点固定项是激活现有窗口，开新实例用右键菜单或中键。桌面快捷方式仍走 `nvim-old.exe`／`start-nvim-old.vbs`，不受影响。
+
+**同日后续（2027-01-01 17:20 起，豆包）**：那 5 个用户级 `XDG_*` 已从「用户环境变量」里撤掉（新版各入口自己会设，不需要持久化），所以从运行中的旧窗口右键固定出来的、只指向裸 `nvim-qt.exe` 的快捷方式现在也能正常启动旧版，不必再手工改指。另在本配置 `init.lua` 顶部加了**反向守卫**：若被 0.10+ 内核加载（比如没设 XDG 裸跑 `D:\neovim\bin\nvim.exe`），先摘掉 `site` 运行时路径、关插件加载，打两行说明后直接 `return`，不会再把 0.9 时代的插件 source 进来报一堆 `tbl_islist` 错。
 
 ---
 

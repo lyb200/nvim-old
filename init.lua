@@ -1,3 +1,29 @@
+-- 反向守卫（2027-01-01，豆包）：本配置只服务 0.9 内核。若被 0.10+ 内核加载
+-- （例如没设 XDG 变量裸跑 D:\neovim\bin\nvim.exe），提前说明并退出，
+-- 免得半途加载旧模块、报一堆看不懂的错。
+if vim.fn.has("nvim-0.10") == 1 then
+  local v = vim.version()
+  -- 先把数据目录（packer 的 site）从运行时路径里摘掉，
+  -- 否则 0.13 仍会 source 0.9 时代的插件，报一堆 tbl_islist 之类的错。
+  local data = vim.fn.stdpath("data")
+  local kept = {}
+  for _, p in ipairs(vim.opt.runtimepath:get()) do
+    if p:sub(1, #data) ~= data then
+      table.insert(kept, p)
+    end
+  end
+  vim.opt.runtimepath = kept
+  -- 光摘 rtp 不够：Neovim 启动后还会按 packpath 扫描 site/pack/*/start 并 source 插件，
+  -- 所以同时关掉插件脚本加载、清空 packpath，才不会继续拉进 0.9 时代的插件。
+  vim.opt.loadplugins = false
+  vim.opt.packpath = ""
+  vim.api.nvim_echo({
+    { ("这是旧版（0.9）配置，当前内核是 %d.%d.%d。\n"):format(v.major, v.minor, v.patch), "ErrorMsg" },
+    { [[新版请用 D:\neovim\launchers\nvim.cmd（终端）或 D:\neovim\launchers\neovidefocus.exe（图形）。]], "WarningMsg" },
+  }, true, {})
+  return
+end
+
 require "user.options"
 require "user.keymaps"
 require "user.plugins"
